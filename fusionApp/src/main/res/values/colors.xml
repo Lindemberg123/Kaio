@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="staticSplashScreenBackgroundColor">#231F20</color>
+  <!-- CriCri Mods: the accent is reserved for the one primary action (JOGAR) and selected states. -->
+  <color name="cricri_accent">#00B36B</color>
+  <color name="cricri_accent_suave">#3300B36B</color>
+  <!-- (11/11, ele: "design mais bonito e amigável, menos complexidade") text you can tap that is NOT the main action: a pale tone of the
+       accent, so the saturated orange stays with JOGAR alone. On the page background the contrast is about 11:1. -->
+  <color name="cricri_link">#7CFFB2</color>
+  <!-- the calm tile behind the account's initial and the "no game" mark: the same neutral as the hairlines, one step up -->
+  <color name="cricri_tile">#322E37</color>
+  <color name="cricri_warning">#FFC34D</color>
+  <color name="cricri_ok">#6FD08C</color>
+  <color name="cricri_erro">#FF8A80</color>
+  <!-- the fixed play bar sits one step above the page background, with a hairline on top -->
+  <color name="cricri_barra">#1D1A1F</color>
+  <color name="cricri_linha">#2E2A31</color>
+  <!-- each mod's icon: a calm tile and a lighter mark of the same hue (the accent stays with JOGAR) -->
+  <color name="mod_replay_fundo">#1E2F45</color>
+  <color name="mod_replay">#8EC1FF</color>
+  <color name="mod_otimizacao_fundo">#3A3016</color>
+  <color name="mod_otimizacao">#FFD25C</color>
+  <color name="mod_conta_fundo">#1C3527</color>
+  <color name="mod_conta">#86D9A2</color>
+  <color name="mod_servidor_fundo">#13353A</color>
+  <color name="mod_servidor">#7FE3D7</color>
+  <color name="mod_menu_fundo">#2B2140</color>
+  <color name="mod_menu">#C7A6FF</color>
+  <color name="mod_padrao_fundo">#2E2A31</color>
+  <color name="mod_padrao">#CFC8D6</color>
+</resources>

@@ -1,0 +1,48 @@
+.idea/
+.gradle/
+.vs/
+.cxx/
+build/
+local.properties
+# CriCri Mods: the signing key never goes to the repository
+*.jks
+*.keystore
+*.p12
+# nor the catalog's private key (or any other private key)
+*.pem
+*.key
+# the mods' build outputs (the app ships the checked DLLs in fusionApp/src/main/assets/mods)
+embutidos/*/bin/
+embutidos/*/obj/
+embutidos/*/fora-do-app/
+
+# Kaio Mods: toolchain local, nao vai pro repo
+.android-sdk/
+.downloads/
+.gradle-home/
+.tools/
+.referencia-mira-notepad/
+local.properties
+.icone-*.png
+.gradle-home2/
+.localrepo/
+.mirror/
+*.log
+
+# Binários não sobem neste repo (só texto UTF-8): os grandes são baixados
+# do upstream no build e os pequenos do Kaio vão em binarios/*.b64.
+# Veja ferramentas/restaurar-binarios.sh e a seção "pasta binarios/" no README.
+fusionApp/src/main/assets/dotnet-arm64.zip
+fusionApp/src/main/assets/BepInEx-arm64.zip
+fusionApp/src/main/jniLibs/arm64-v8a/*.so
+gradle/wrapper/gradle-wrapper.jar
+fusionApp/src/main/res/drawable-nodpi/login_passo_*.png
+fusionApp/src/main/assets/mods/KaioCore.dll
+fusionApp/src/main/assets/mods/Metavibora.dll
+embutidos/KaioCore/KaioCore.dll
+icone-kaio-mods.png
+fusionApp/src/main/res/mipmap-mdpi/app_icon.png
+fusionApp/src/main/res/mipmap-mdpi/ic_launcher_background.png
+fusionApp/src/main/res/mipmap-mdpi/ic_launcher_foreground.png
+mockup-*.png
+!binarios/**/*.b64

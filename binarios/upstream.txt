@@ -1,0 +1,19 @@
+# Binarios grandes identicos ao upstream Cricri124/CriCri-Mods no commit fixado
+# em ferramentas/restaurar-binarios.sh. Baixados no build, nao sobem neste repo.
+fusionApp/src/main/assets/dotnet-arm64.zip
+fusionApp/src/main/assets/BepInEx-arm64.zip
+gradle/wrapper/gradle-wrapper.jar
+fusionApp/src/main/res/drawable-nodpi/login_passo_1.png
+fusionApp/src/main/res/drawable-nodpi/login_passo_2.png
+fusionApp/src/main/res/drawable-nodpi/login_passo_3.png
+fusionApp/src/main/jniLibs/arm64-v8a/libSystem.Globalization.Native.so
+fusionApp/src/main/jniLibs/arm64-v8a/libSystem.IO.Compression.Native.so
+fusionApp/src/main/jniLibs/arm64-v8a/libSystem.Native.so
+fusionApp/src/main/jniLibs/arm64-v8a/libSystem.Security.Cryptography.Native.OpenSsl.so
+fusionApp/src/main/jniLibs/arm64-v8a/libclrjit.so
+fusionApp/src/main/jniLibs/arm64-v8a/libcoreclr.so
+fusionApp/src/main/jniLibs/arm64-v8a/libcrypto.so
+fusionApp/src/main/jniLibs/arm64-v8a/libdobby.so
+fusionApp/src/main/jniLibs/arm64-v8a/libmscordaccore.so
+fusionApp/src/main/jniLibs/arm64-v8a/libmscordbi.so
+fusionApp/src/main/jniLibs/arm64-v8a/libssl.so

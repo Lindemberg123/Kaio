@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools" android:installLocation="preferExternal">
+  <supports-screens android:smallScreens="true" android:normalScreens="true" android:largeScreens="true" android:xlargeScreens="true" android:anyDensity="true" />
+  <!-- Kaio Mods: what Among Us needs to play online and on LAN, plus video export below. No all-files access, no
+       QUERY_ALL_PACKAGES, no camera/billing: Google Play restricts those, and app-specific
+       storage (Android/data/<app>/files) needs no permission at all. -->
+  <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"/>
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <!-- Among Us asks for it to keep the screen on during a match. -->
+  <uses-permission android:name="android.permission.WAKE_LOCK" />
+  <!-- EXPORTAR of the replay editor (ExportarVideoService). RECORD_AUDIO is what Android demands for
+       AudioPlaybackCapture, the game's own sound; the microphone is never opened. -->
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+  <uses-permission android:name="android.permission.RECORD_AUDIO" />
+  <uses-feature android:glEsVersion="0x00030000" />
+  <uses-feature android:name="android.hardware.vulkan.version" android:required="false" />
+  <uses-feature android:name="android.software.home_screen" android:required="true" />
+  <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+  <!-- Package visibility for the one game we launch, instead of QUERY_ALL_PACKAGES. -->
+  <queries>
+    <package android:name="com.innersloth.spacemafia" />
+    <!-- The game signs in to Epic Online Services through a Custom Tab ("No Custom Tab Session available"
+         without this) and opens web links in the browser. -->
+    <intent>
+      <action android:name="android.support.customtabs.action.CustomTabsService" />
+    </intent>
+    <intent>
+      <action android:name="android.intent.action.VIEW" />
+      <category android:name="android.intent.category.BROWSABLE" />
+      <data android:scheme="https" />
+    </intent>
+  </queries>
+    <application android:allowBackup="true" android:fullBackupContent="@xml/backup_antigo" android:dataExtractionRules="@xml/backup_regras" android:label="@string/app_name" android:icon="@mipmap/app_icon" android:enableOnBackInvokedCallback="true" android:extractNativeLibs="true">
+    <meta-data android:name="unity.splash-mode" android:value="0" />
+    <meta-data android:name="unity.splash-enable" android:value="False" />
+    <meta-data android:name="unity.launch-fullscreen" android:value="True" />
+    <meta-data android:name="unity.render-outside-safearea" android:value="True" />
+    <meta-data android:name="notch.config" android:value="portrait|landscape" />
+    <meta-data android:name="unity.auto-report-fully-drawn" android:value="true" />
+    <meta-data android:name="com.google.android.gms.version" android:value="12451000" />
+    <activity
+        android:name="dev.allofus.fusioncore.SelectorActivity"
+        android:theme="@style/Theme.CriCriMods" android:exported="true"
+        android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale|layoutDirection|density"
+        >
+      <intent-filter>
+        <category android:name="android.intent.category.LAUNCHER" />
+        <action android:name="android.intent.action.MAIN" />
+      </intent-filter>
+    </activity>
+    <!-- Opens the game with the mods in one tap. It is what the "Among Us com mods" home-screen shortcut
+         and kaiomods://jogar open. No second app icon, so no MAIN/LAUNCHER filter here. -->
+    <activity
+        android:name="dev.allofus.fusioncore.EntradaRapidaActivity"
+        android:theme="@style/Theme.CriCriMods.Transparente"
+        android:label="@string/entrada_label"
+        android:icon="@mipmap/jogar_icon"
+        android:roundIcon="@mipmap/jogar_icon"
+        android:excludeFromRecents="true"
+        android:noHistory="true"
+        android:exported="true">
+      <!-- kaiomods://jogar: abre o jogo com os mods. Nenhum dado é lido do link. -->
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="kaiomods" android:host="jogar" />
+      </intent-filter>
+    </activity>
+    <!-- Kaio Mods: telas do launcher (Meus mods / Servidores / Otimização), só de dentro do app. -->
+    <activity
+        android:name="dev.allofus.fusioncore.MeusModsActivity"
+        android:theme="@style/Theme.CriCriMods"
+        android:exported="false" />
+    <activity
+        android:name="dev.allofus.fusioncore.ServidoresActivity"
+        android:theme="@style/Theme.CriCriMods"
+        android:exported="false" />
+    <activity
+        android:name="dev.allofus.fusioncore.OtimizacaoActivity"
+        android:theme="@style/Theme.CriCriMods"
+        android:exported="false" />
+    <!-- (11/11, app-telas) the app's theme, not the plain Material one: the "Não deu pra abrir" window had its button in the default purple -->
+    <activity
+        android:name="dev.allofus.fusioncore.BootstrapActivity"
+        android:theme="@style/Theme.CriCriMods"
+        android:screenOrientation="locked"
+        android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale|layoutDirection|density"
+        android:launchMode="singleTask"
+        android:exported="false" />
+    <activity
+        android:name="dev.allofus.fusioncore.GameSettingsActivity"
+        android:theme="@style/Theme.Material3.Dark.NoActionBar"
+        android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale|layoutDirection|density"
+        android:exported="false" />
+    <!-- StubActivity for dynamic loading of unregistered activities -->
+    <activity
+        android:name="dev.allofus.fusioncore.SecondaryStubActivity"
+        android:theme="@style/UnityThemeSelector"
+        android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale|layoutDirection|density"
+        android:hardwareAccelerated="true"
+        android:launchMode="standard"
+        android:exported="false" />
+    <activity
+        android:name="dev.allofus.fusioncore.StubActivity"
+        android:theme="@style/UnityThemeSelector"
+        android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale|layoutDirection|density"
+        android:hardwareAccelerated="true"
+        android:launchMode="singleTask"
+        android:exported="false" />
+    <service
+        android:name="dev.allofus.fusioncore.tools.ExportarVideoService"
+        android:foregroundServiceType="mediaProjection"
+        android:exported="false" />
+  </application>
+</manifest>

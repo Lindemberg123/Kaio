@@ -1,0 +1,49 @@
+{
+  "mods": [
+    {
+      "id": "br.com.kaio.core",
+      "name": "Kaio Otimização + Menu + Notas",
+      "author": "Kaio",
+      "icon": "otimizacao",
+      "version": "1.0.0",
+      "file": "KaioCore.dll",
+      "description": "FPS, menu KAIO dentro do jogo, bloco de notas e seus servidores.",
+      "details": [
+        "Limite de FPS 60, 90, 120 ou sem limite, contador de FPS na tela e escala de resolução pra ganhar desempenho.",
+        "Botão KAIO dentro do jogo: muda FPS, resolução e qualidade sem sair da partida.",
+        "Bloco de notas com abas Geral e Suspeitos, modelos de um toque e cores pra marcar sus ou inocente na reunião. Só o que você digita.",
+        "Adiciona na lista do jogo a região/servidor que você cadastrar na tela Servidores do app.",
+        "Configure tudo na tela Otimização do app ou pelo menu KAIO dentro do jogo."
+      ],
+      "where": "Dentro do jogo: botão KAIO no canto superior esquerdo",
+      "enabledByDefault": true,
+      "gameVersions": [],
+      "sha256": "e9635c613ad5771eccb4c1f861a998b479c68876e8e5f1d9d2f3f866f412e149"
+    },
+    {
+      "id": "br.com.kaio.metavibora",
+      "name": "Metavíbola",
+      "author": "Kaio",
+      "icon": "menu",
+      "version": "1.0.0",
+      "file": "Metavibora.dll",
+      "description": "Cargo de impostor que mistura Metamorfo com Víbora. Vem desligado.",
+      "details": [
+        "Vira outra pessoa (metamorfose) e dissolve o corpo da vítima como a Víbora.",
+        "Pra funcionar direito, todo mundo da sala precisa estar com o mesmo mod e a mesma configuração, com o Metamorfo ativado nas opções da sala.",
+        "Use em sala privada com amigos que sabem do mod."
+      ],
+      "where": "Na partida, quando você for o impostor com Metamorfo",
+      "enabledByDefault": false,
+      "gameVersions": [],
+      "sha256": "3ac5a07d9917b59d603073f692a407d479896124affcf22625c9eaab17cd921f"
+    }
+  ],
+  "removidos": [
+    "CriCriMenu.dll",
+    "CriCriConta.dll",
+    "CriCriOtimizacao.dll",
+    "CriCriReplay.dll",
+    "CriCriServidor.dll"
+  ]
+}

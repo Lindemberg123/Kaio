@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    CriCri Mods: the CRICRI BR server in the game's region list. Split from CriCriOtimizacao on 08/11/2026 (the
+    CriCri: "separe o replay mod com as melhorias e o servidor pra nao ficar tudo em um mod so"). Only ADDS the region;
+    the official ones stay, and the game itself talks to the server when the player picks it.
+
+    Build against the interop the phone generated:
+      dotnet build embutidos\CriCriServidor\CriCriServidor.csproj -c Release -p:InteropDir=<folder>
+  -->
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>CriCriServidor</AssemblyName>
+    <RootNamespace>CriCriMods.Servidor</RootNamespace>
+    <Version>0.4.2</Version>
+    <DebugType>none</DebugType>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <InteropDir Condition="'$(InteropDir)' == ''">$(USERPROFILE)\Downloads\cricriqol\android\interop-celular-2026.11.3</InteropDir>
+    <!-- BepInEx and Harmony come from the PC install (net6-compatible); a net6 plugin binds to the phone's at run time. -->
+    <BepInExCore Condition="'$(BepInExCore)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Among Us\BepInEx\core</BepInExCore>
+    <!-- (11/11, revisao dos mods) As variantes saem pela constante passada em -p:DefineConstants=...:
+           AMIGOS_PUBLICO               a oficial do celular (ferramentas\mods-de-teste.js oficial)
+           CRICRI_PC%3BAMIGOS_PUBLICO   a do PC (src\PcPacote\PcMontarPacote.ps1)
+           AMIGOS_SERVIDOR_TESTE        o servidor de teste; AMIGOS_DE_MENTIRA  pessoas de mentira, so para ver a tela
+         Sem constante nenhuma (o comando do comentario la em cima) o projeto nao compilava mais: a aba da sala usa uma peca do
+         painel de amigos, que so existe com uma das constantes. Agora, sem nada na linha de comando, sai a oficial do celular.
+         Quem passa a constante continua recebendo exatamente o que pediu (o que vem da linha de comando vence esta linha). -->
+    <DefineConstants Condition="!$(DefineConstants.Contains('AMIGOS_'))">$(DefineConstants);AMIGOS_PUBLICO</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="0Harmony"><HintPath>$(BepInExCore)\0Harmony.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="BepInEx.Core"><HintPath>$(BepInExCore)\BepInEx.Core.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="BepInEx.Unity.IL2CPP"><HintPath>$(BepInExCore)\BepInEx.Unity.IL2CPP.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Il2CppInterop.Runtime"><HintPath>$(BepInExCore)\Il2CppInterop.Runtime.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Il2Cppmscorlib"><HintPath>$(InteropDir)\interop\Il2Cppmscorlib.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Assembly-CSharp"><HintPath>$(InteropDir)\interop\Assembly-CSharp.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Assembly-CSharp-firstpass"><HintPath>$(InteropDir)\interop\Assembly-CSharp-firstpass.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.CoreModule"><HintPath>$(InteropDir)\interop\UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.UI"><HintPath>$(InteropDir)\interop\UnityEngine.UI.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.Physics2DModule"><HintPath>$(InteropDir)\interop\UnityEngine.Physics2DModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Unity.TextMeshPro"><HintPath>$(InteropDir)\interop\Unity.TextMeshPro.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.AndroidJNIModule" Condition="Exists('$(InteropDir)\interop\UnityEngine.AndroidJNIModule.dll')"><HintPath>$(InteropDir)\interop\UnityEngine.AndroidJNIModule.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+
+</Project>
