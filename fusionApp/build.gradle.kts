@@ -23,6 +23,10 @@ dependencies {
 android {
     namespace = "dev.allofus.fusioncore"
     compileSdk = 37
+    // Kaio Mods: fixa o NDK que o workflow do GitHub Actions já instala, pra o AGP não
+    // tentar baixar o NDK padrão dele (28.2) no meio da compilação — esse download já
+    // veio corrompido uma vez e derrubou a run #4.
+    ndkVersion = "27.0.12077973"
 
     buildFeatures {
         prefab = true
@@ -50,8 +54,8 @@ android {
         targetSdk = 36
         // Kaio Mods: o applicationId é permanente depois de publicado.
         applicationId = "br.com.kaio.mods"
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.2.0"
         // Google Play forbids downloading executable code at run time (Device and Network Abuse policy), so a Play
         // build never fetches the unstripped libunity and the Unity base libraries. Builds fora da Play podem passar
         // -PkaioPermitirDownloads=true (o nome antigo da propriedade ainda é aceito).

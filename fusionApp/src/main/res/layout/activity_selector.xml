@@ -398,6 +398,25 @@
         android:paddingEnd="20dp"
         android:paddingBottom="16dp">
 
+        <!-- Kaio Mods 1.2.0: preparação em segundo plano, discreta, acima do JOGAR -->
+        <TextView
+            android:id="@+id/preparacao_texto"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:textColor="?android:attr/textColorSecondary"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
+        <ProgressBar
+            android:id="@+id/preparacao_barra"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:max="100"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/jogar_resumo"
             android:layout_width="match_parent"
@@ -419,6 +438,15 @@
             android:textStyle="bold"
             app:backgroundTint="@color/cricri_accent"
             app:cornerRadius="16dp" />
+
+        <!-- só enquanto prepara: entra no jogo puro agora; mods só na próxima abertura pelo app -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/jogar_sem_mods_button"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/jogar_sem_mods"
+            android:visibility="gone" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/install_game_button"

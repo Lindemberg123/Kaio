@@ -42,7 +42,13 @@ namespace KaioMods.Core
         Vector2 _rolagemPainel;
         string _textoServidor, _textoMods; // cache do painel, refeito ao abrir
 
-        void Start() => GarantirPronto();
+        // 1.2.0: nada pesado na abertura do jogo. O nucleo acorda ~1,2 s depois
+        // que o plugin carrega (menu do jogo ja na tela); config/FPS/menu/notas
+        // surgem entao, sem travar a tela inicial. Notas continuam lazy de verdade:
+        // sprites/texto so na primeira abertura do caderno.
+        float _acordarEm = -1f;
+
+        void Start() => _acordarEm = Time.unscaledTime + 1.2f;
 
         void GarantirPronto()
         {
@@ -80,6 +86,7 @@ namespace KaioMods.Core
         {
             try
             {
+                if (!_pronto && Time.unscaledTime < _acordarEm) return;
                 GarantirPronto();
                 float agora = Time.unscaledTime;
 
@@ -262,7 +269,7 @@ namespace KaioMods.Core
         {
             try
             {
-                GarantirPronto();
+                if (!_pronto) return; // menu KAIO so depois que o jogo assentou
                 if (!_cfg.MenuKaio && !_cfg.MostrarFps) return;
                 float s = Mathf.Clamp(Screen.height / 720f, 0.5f, 1.6f);
                 GarantirEstilos(s);

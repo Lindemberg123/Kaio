@@ -41,6 +41,13 @@
     <string name="sheet_ligado">Ligado</string>
     <string name="sheet_desligado">Desligado</string>
     <string name="play">JOGAR</string>
+    <string name="preparando_mods_format">Preparando mods… %1$d%%</string>
+    <string name="preparando_mods_primeira_vez">Preparando mods… %1$d%% (primeira vez demora mais)</string>
+    <string name="mods_prontos">Mods prontos ✓</string>
+    <string name="preparacao_falhou">A preparação falhou — toque em JOGAR pra tentar de novo</string>
+    <string name="jogar_sem_mods">Jogar sem mods agora</string>
+    <string name="jogar_sem_mods_aviso">Você vai entrar no Among Us puro, sem mods. Os mods só entram fechando o jogo e abrindo pelo Kaio Mods — não dá pra ligar no meio da partida.</string>
+    <string name="bootstrap_status_preparando_porcento">Preparando mods… %1$d%%</string>
     <string name="install_game">Instalar o Among Us</string>
     <string name="resumo_sem_mods">sem mods</string>
     <string name="resumo_um_mod">1 mod ligado</string>

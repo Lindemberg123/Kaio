@@ -1,4 +1,4 @@
-// Kaio Mods - nucleo (KaioCore) 1.1.0, GPL-3.0.
+// Kaio Mods - nucleo (KaioCore) 1.2.0, GPL-3.0.
 // Plugin BepInEx IL2CPP embutido no launcher (fork do CriCri-Mods/Fusion Core).
 // Faz: config do launcher (kaio-mods.json), FPS/resolucao/qualidade, menu KAIO
 // no jogo, bloco de notas manual e regiao/servidor da config.
@@ -20,7 +20,7 @@ namespace KaioMods.Core
     public sealed class Plugin : BasePlugin
     {
         public const string Id = "br.com.kaio.core";
-        public const string Versao = "1.1.0";
+        public const string Versao = "1.2.0";
         internal static BepInEx.Logging.ManualLogSource Registro;
 
         public override void Load()

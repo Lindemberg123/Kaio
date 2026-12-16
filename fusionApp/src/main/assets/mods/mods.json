@@ -5,7 +5,7 @@
       "name": "Kaio Otimização + Menu + Notas",
       "author": "Kaio",
       "icon": "otimizacao",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "file": "KaioCore.dll",
       "description": "FPS, menu KAIO dentro do jogo, bloco de notas e seus servidores.",
       "details": [
@@ -18,7 +18,7 @@
       "where": "Dentro do jogo: botão KAIO no canto superior esquerdo",
       "enabledByDefault": true,
       "gameVersions": [],
-      "sha256": "3df23e675cc3b7e66feeea5bb9f2b5f7f96eee8aadfc59c044eccff7cef48225"
+      "sha256": "8edcfd2ec3acf3710f175baa71780ff39b1adb1569290c5a0c30bb5754f73fda"
     },
     {
       "id": "br.com.kaio.metavibora",

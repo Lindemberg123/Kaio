@@ -34,6 +34,7 @@ import dev.allofus.fusioncore.tools.Guia;
 import dev.allofus.fusioncore.tools.KaioConfig;
 import dev.allofus.fusioncore.tools.MeusMods;
 import dev.allofus.fusioncore.tools.ModsManager;
+import dev.allofus.fusioncore.tools.Preparacao;
 import dev.allofus.fusioncore.tools.Utilities;
 
 // Kaio Mods: a tela inicial. Um jogo (Among Us), os mods embutidos com chave liga/desliga, os botões
@@ -63,6 +64,7 @@ public class SelectorActivity extends AppCompatActivity {
                 scroll.setPadding(scroll.getPaddingLeft(), scroll.getPaddingTop(), scroll.getPaddingRight(), b - t));
 
         findViewById(R.id.play_button).setOnClickListener(v -> jogar());
+        findViewById(R.id.jogar_sem_mods_button).setOnClickListener(v -> jogarSemMods());
         findViewById(R.id.install_game_button).setOnClickListener(v -> openGameStorePage());
         findViewById(R.id.about_button).setOnClickListener(v -> showAbout());
         findViewById(R.id.about_link).setOnClickListener(v -> showAbout());
@@ -78,6 +80,10 @@ public class SelectorActivity extends AppCompatActivity {
         findViewById(R.id.secao_conta).setVisibility(View.GONE);
 
         CrashDetector.init(this);
+        // Kaio Mods 1.2.0: a preparação começa em segundo plano assim que o app
+        // abre, enquanto a pessoa navega nas telas. JOGAR só aguarda o resto.
+        Preparacao.ouvir(ouvintePreparacao);
+        comecarPreparacao();
         lancandoAgora = jogarSePedido(getIntent());
     }
 
@@ -104,6 +110,8 @@ public class SelectorActivity extends AppCompatActivity {
         super.onResume();
         // The game may have been installed or updated while we were in the background.
         refresh();
+        comecarPreparacao();
+        atualizarPreparacao();
         java.io.File erro = lancandoAgora ? null : dev.allofus.fusioncore.tools.RelatorioDeErro.novo(this);
         if (erro != null) {
             findViewById(R.id.selector_root).postDelayed(() -> {
@@ -282,9 +290,78 @@ public class SelectorActivity extends AppCompatActivity {
                 .show();
     }
 
-    // JOGAR: direto, sem pedir login (o Kaio Mods não promete conta).
+    // JOGAR: direto, sem pedir login (o Kaio Mods não promete conta). Se a
+    // preparação em segundo plano ainda não terminou, a tela de carregamento
+    // mostra o progresso real e entra sozinha quando ficar pronto.
     private void jogar() {
         maybeLaunchBootstrap(BuildConfig.TARGET_PACKAGE);
+    }
+
+    // ---- preparação em segundo plano (tools/Preparacao) ----
+
+    private final Preparacao.Ouvinte ouvintePreparacao = (estado, porcento, etapa) ->
+            runOnUiThread(this::atualizarPreparacao);
+
+    private void comecarPreparacao() {
+        if (findGame() == null) return;
+        Preparacao.iniciarEmSegundoPlano(this, BuildConfig.TARGET_PACKAGE,
+                !FusionSettings.getUseUnstrippedLibUnityForGame(this, BuildConfig.TARGET_PACKAGE),
+                FusionSettings.getUseIl2Cpp2Mono(this, BuildConfig.TARGET_PACKAGE));
+    }
+
+    private void atualizarPreparacao() {
+        if (isFinishing() || isDestroyed()) return;
+        TextView texto = findViewById(R.id.preparacao_texto);
+        android.widget.ProgressBar barra = findViewById(R.id.preparacao_barra);
+        View semMods = findViewById(R.id.jogar_sem_mods_button);
+        if (texto == null || barra == null) return;
+        switch (Preparacao.estado()) {
+            case PREPARANDO:
+                texto.setVisibility(View.VISIBLE);
+                texto.setText(getString(R.string.preparando_mods_format, Preparacao.porcento()));
+                barra.setVisibility(View.VISIBLE);
+                barra.setProgress(Preparacao.porcento());
+                semMods.setVisibility(findGame() != null ? View.VISIBLE : View.GONE);
+                break;
+            case PRONTA:
+                texto.setVisibility(View.VISIBLE);
+                texto.setText(R.string.mods_prontos);
+                barra.setVisibility(View.GONE);
+                semMods.setVisibility(View.GONE);
+                break;
+            case FALHOU:
+                texto.setVisibility(View.VISIBLE);
+                texto.setText(R.string.preparacao_falhou);
+                barra.setVisibility(View.GONE);
+                semMods.setVisibility(findGame() != null ? View.VISIBLE : View.GONE);
+                break;
+            default:
+                texto.setVisibility(View.GONE);
+                barra.setVisibility(View.GONE);
+                semMods.setVisibility(View.GONE);
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        Preparacao.pararDeOuvir(ouvintePreparacao);
+        super.onDestroy();
+    }
+
+    // Enquanto prepara: entrar no Among Us puro agora. Honesto: os mods NÃO
+    // entram no meio da partida (sem root não dá pra injetar num jogo já
+    // rodando); só fechando o jogo e abrindo pelo Kaio Mods.
+    private void jogarSemMods() {
+        Intent puro = getPackageManager().getLaunchIntentForPackage(BuildConfig.TARGET_PACKAGE);
+        if (puro == null) return;
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setMessage(R.string.jogar_sem_mods_aviso)
+                .setPositiveButton(R.string.jogar_sem_mods, (d, w) -> {
+                    try { startActivity(puro.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+                    catch (Exception e) { Toast.makeText(this, R.string.no_store, Toast.LENGTH_LONG).show(); }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     private PackageInfo findGame() {

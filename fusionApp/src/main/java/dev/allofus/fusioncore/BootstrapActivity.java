@@ -48,12 +48,8 @@ import dev.allofus.fusioncore.hooks.GameRuntime;
 import dev.allofus.fusioncore.tools.Abertura;
 import dev.allofus.fusioncore.tools.Aparelho;
 import dev.allofus.fusioncore.tools.FusionConfig;
-import dev.allofus.fusioncore.tools.GlobalMetadata;
 import dev.allofus.fusioncore.tools.Il2CppApiMapper;
-import dev.allofus.fusioncore.tools.UnityBaseLibraries;
-import dev.allofus.fusioncore.tools.LibUnityDownloader;
-import dev.allofus.fusioncore.tools.ModsManager;
-import dev.allofus.fusioncore.tools.Otimizacoes;
+import dev.allofus.fusioncore.tools.Preparacao;
 import dev.allofus.fusioncore.tools.NativeLibraryManager;
 import dev.allofus.fusioncore.tools.Utilities;
 import dev.allofus.fusioncore.tools.UnityUtils;
@@ -537,87 +533,6 @@ public class BootstrapActivity extends AppCompatActivity {
         }
     }
 
-    private Map<String, String> resolveIl2CppApiMap(File gameLibDir, File codeCacheScoped,
-                                                    boolean useOriginalLibUnity, File DeobfuscationDir) {
-        File gameLibIl2Cpp = new File(gameLibDir, "libil2cpp.so");
-        File cachedLibUnity = new File(codeCacheScoped, "libunity.so");
-
-        if (!useOriginalLibUnity) {
-            try {
-                Map<String, String> map = Il2CppApiMapper.prepare(
-                        new File(gameLibDir, "libunity.so"), gameLibIl2Cpp, cachedLibUnity);
-                if (!map.isEmpty()) {
-                    return map;
-                }
-            } catch (IOException e) {
-                Log.e(TAG, "Failed to map obfuscated il2cpp exports automatically", e);
-            }
-        }
-
-        try {
-            if (!Il2CppApiMapper.hasObfuscatedExports(gameLibIl2Cpp)) {
-                return new HashMap<>();
-            }
-        } catch (IOException e) {
-            Log.e(TAG, "Failed to read il2cpp exports", e);
-            return new HashMap<>();
-        }
-
-        File mapFile = new File(DeobfuscationDir, IL2CPP_API_MAP);
-        if (!mapFile.isFile()) {
-            Uri selected = promptForFile(R.string.boostrap_file_request_il2cpp_map, "map");
-            if (selected == null) {
-                runOnMainThread(() -> Toast.makeText(this, "WARNING: no il2cpp api deobfuscation map selected. are you sure you know what you are doing?", Toast.LENGTH_LONG).show());
-                return new HashMap<>();
-            }
-            try {
-                copyUriToFile(selected, mapFile);
-            } catch (IOException e) {
-                Log.e(TAG, "Couldn't copy the deobfuscated il2cpp api map!", e);
-                return new HashMap<>();
-            }
-        }
-
-        Map<String, String> map = GetIL2CPPMap(DeobfuscationDir);
-        if (!useOriginalLibUnity && !map.isEmpty()) {
-            try {
-                Il2CppApiMapper.patchLibUnity(cachedLibUnity, map);
-            } catch (IOException e) {
-                Log.e(TAG, "Failed to apply il2cpp api map to libunity", e);
-            }
-        }
-        return map;
-    }
-
-    /**
-     * Troca o global-metadata.dat da cópia por um que a pessoa escolheu (recurso do Fusion Core para jogos com o arquivo CIFRADO).
-     *
-     * CriCri Mods (11/11, revisão de segurança): o arquivo de troca fica na pasta externa do app, onde um cabo, um gerenciador de arquivos
-     * ou (até o Android 10) outro app escrevem. Um arquivo plantado ali era copiado por cima do oficial A CADA JOGAR e usado para gerar o
-     * interop, sem conferência nenhuma. O Among Us não cifra esse arquivo: a troca só vale quando o do jogo é mesmo cifrado; senão é ignorada.
-     */
-    private void applyGlobalMetadataOverride(String targetPackage, File copiedData, android.content.pm.ApplicationInfo gameInfo) {
-        if (!GlobalMetadata.hasValidOverride(targetPackage)) {
-            return;
-        }
-        if (!GlobalMetadata.isEncrypted(gameInfo)) {
-            Log.w(TAG, "Ignoring the global-metadata override: this game's metadata is not encrypted");
-            return;
-        }
-        File target = new File(copiedData, "Managed/Metadata/" + GlobalMetadata.FILE_NAME);
-        try (InputStream in = new FileInputStream(GlobalMetadata.getOverrideFile(targetPackage));
-             FileOutputStream out = new FileOutputStream(target, false)) {
-            byte[] buffer = new byte[64 * 1024];
-            int count;
-            while ((count = in.read(buffer)) != -1) {
-                out.write(buffer, 0, count);
-            }
-            Log.i(TAG, "Applied global-metadata override to " + target.getAbsolutePath());
-        } catch (IOException e) {
-            Log.e(TAG, "Failed to apply global-metadata override", e);
-        }
-    }
-
     private static File getRuntimeDir(Context context) {
         return context.getDir("fusion_runtime", Context.MODE_PRIVATE);
     }
@@ -665,15 +580,11 @@ public class BootstrapActivity extends AppCompatActivity {
     }
 
     /**
-     * A preparação, etapa por etapa (cada uma medida pela Abertura). O que cada uma custa por natureza:
-     *  - dados: copiar assets/bin/Data do APK do jogo para a pasta do app. Só na primeira vez e quando o Among Us atualiza (centenas de MB).
-     *  - unity: achar a versão da Unity (lê 32 bytes) e ter a libunity sem cortes: baixada uma vez (dezenas de MB, rede), depois só conferida.
-     *  - pecas: descompactar o BepInEx (8 MB) e o .NET (67 MB) de dentro do APK. Só quando o zip muda (versionCode/tamanho); roda EM PARALELO com
-     *    "dados" e "unity" desde 11/11 (são discos e pastas diferentes; na primeira abertura eram 4,6 s parados na fila, medidos em 08/11).
-     *  - mods: pôr os DLLs ligados em BepInEx/plugins (sha256 de poucos MB).
-     *  - seguranca: Integridade, a cada JOGAR: sha256 do núcleo do BepInEx (8 MB) e do interop (50 MB), agora em paralelo.
-     *  - conta: opções de tela pro processo do jogo (Kaio Mods: sem login nem chave).
-     *  - mapa: o jogo é ofuscado? (resposta guardada; antes lia duas libunity inteiras a cada JOGAR)
+     * Kaio Mods 1.2.0: a preparação de arquivos roda em SEGUNDO PLANO desde que o
+     * launcher abre (tools/Preparacao). Aqui, no JOGAR, a gente só aguarda o que
+     * faltar (ou nada, se já estava pronto) mostrando o progresso real, revalida
+     * o barato se a pessoa mexeu em mods/servidor/otimização, e monta o config.
+     * O caminho Il2Cpp2Mono (não usado no Among Us) continua inline, como antes.
      */
     private FusionConfig prepareConfig(Context appContext,
                                        Context gameContext,
@@ -682,147 +593,70 @@ public class BootstrapActivity extends AppCompatActivity {
                                        File appDataDir,
                                        boolean useOriginalLibUnity,
                                        boolean useIl2Cpp2Mono) {
-
         String gameLibDir = gameContext.getApplicationInfo().nativeLibraryDir;
         String appLibDir = appContext.getApplicationInfo().nativeLibraryDir;
-
-        String targetGameAbi = resolveTargetGameAbi(gameLibDir);
-
         File dataOnSdCard = Utilities.getExternalFusionCoreDirectory(targetPackage, null);
         File bepInExDir = new File(dataOnSdCard, "BepInEx");
         File codeCacheScoped = new File(getRuntimeDir(appContext), targetPackage);
 
-        // As peças do app (BepInEx + .NET) não dependem do jogo: começam já, enquanto os dados do jogo são copiados e a libunity baixada.
-        final File dotnetDirNormal = new File(getRuntimeDir(appContext), "dotnet");
-        final boolean[] pecasOk = { true, true };
-        Thread pecas = null;
-        if (!useIl2Cpp2Mono) {
-            pecas = new Thread(() -> {
-                pecasOk[0] = Utilities.extractZipFromAssetsIfChanged(appContext, "BepInEx-arm64.zip", bepInExDir, "config/");
-                pecasOk[1] = Utilities.extractZipFromAssetsIfChanged(appContext, "dotnet-arm64.zip", dotnetDirNormal, null);
-            }, "bootstrap-pecas");
-            pecas.start();
-        }
-
-        Abertura.etapa(Abertura.DADOS);
-        setPhaseStatus(getString(R.string.bootstrap_status_detecting_version));
-        File Assets = new File(dataOnSdCard, "Assets");
-        File PersistentData = new File(dataOnSdCard, "PersistentData");
-        File copiedData = new File(Assets, "bin/Data");
-        String carimboDoJogo = null;
-        long jogoAtualizadoEm = 0L;
-        try {
-            PackageInfo jogo = getPackageManager().getPackageInfo(targetPackage, 0);
-            long codigo = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P ? jogo.getLongVersionCode() : jogo.versionCode;
-            carimboDoJogo = codigo + "|" + jogo.lastUpdateTime;
-            jogoAtualizadoEm = jogo.lastUpdateTime;
-        } catch (Exception e) {
-            Log.w(TAG, "Could not read the game's version: the copy of its data is kept as it is");
-        }
-        boolean copied;
-        try {
-            copied = Utilities.copyAssets(gameContext.getApplicationInfo(), Assets, carimboDoJogo, jogoAtualizadoEm, Abertura::progresso);
-        } catch (Utilities.SemEspaco e) {
-            esperar(pecas);
-            throw new Falha(Aparelho.faltaEspaco(e.faltam), "No space to copy the game's data", e, false);
-        }
-        if (!copied) {
-            Log.e(TAG, "Failed to copy Unity Data assets! BepInEx may not work correctly.");
-            // sem o global-metadata.dat o BepInEx não gera o interop e nenhum mod carrega: melhor dizer agora do que abrir quebrado
-            if (!new File(copiedData, "Managed/Metadata/" + GlobalMetadata.FILE_NAME).isFile()) {
-                esperar(pecas);
-                throw new Falha(FALHA_DADOS, "Failed to copy the Unity Data assets", null, true);
-            }
-        }
-        applyGlobalMetadataOverride(targetPackage, copiedData, gameContext.getApplicationInfo());
-        File DeobfuscationDir = new File(bepInExDir, "Deobfuscation");
-        Abertura.etapa(Abertura.UNITY);
-        setPhaseStatus(getString(R.string.bootstrap_status_detecting_version));
-        String version = UnityUtils.TryGetVersion(copiedData);
-        if (!BuildConfig.ALLOW_RUNTIME_DOWNLOADS) {
-            useOriginalLibUnity = true;
-        }
-        if (version == null) {
-            Log.e(TAG, "Failed to determine Unity version! BepInEx may not work correctly.");
-            version = BACKUP_UNITY_VERSION;
-            useOriginalLibUnity = true;
-        } else if (useOriginalLibUnity) {
-            Log.i(TAG, "Skipping libunity download");
-        } else {
-            Log.i(TAG, "Determined Unity version: " + version);
-            if (LibUnityDownloader.downloadAndCacheSafely(codeCacheScoped, version, targetGameAbi, new LibUnityDownloader.DownloadProgressListener() {
-                @Override
-                public void onDownloadStarted(String url, long totalBytes) {
-                    Abertura.marcarPrimeiraVez();
-                    setDownloadStatus(0L, totalBytes);
-                }
-
-                @Override
-                public void onDownloadProgress(long downloadedBytes, long totalBytes) {
-                    setDownloadStatus(downloadedBytes, totalBytes);
-                }
-
-                @Override
-                public void onDownloadFinished(boolean success, boolean usedCache) {
-                    // No-op: next phase will handle this.
-                }
-            })) {
-                Log.i(TAG, "Successfully downloaded libunity for version " + version + " and ABI " + targetGameAbi);
-            } else {
-                Log.e(TAG, "Failed to download libunity for version " + version + " and ABI " + targetGameAbi + ", falling back to original.");
-                useOriginalLibUnity = true;
-            }
-        }
-
-        Abertura.etapa(Abertura.PECAS);
-        setPhaseStatus(getString(R.string.bootstrap_status_extracting_runtime));
-        File dotnetDir;
-        if(!useIl2Cpp2Mono) {
-            dotnetDir = dotnetDirNormal;
-            esperar(pecas);
-            if (!pecasOk[0] || !pecasOk[1]) {
-                throw new Falha(FALHA_PECAS, "Failed to unpack " + (pecasOk[0] ? "dotnet-arm64.zip" : "BepInEx-arm64.zip"), null, true);
-            }
-            // (12/11) a primeira vez mais curta: duas opções do BepInEx que nenhum mod usa (ver Utilities.setFirstLaunchOptions)
-            Utilities.setFirstLaunchOptions(bepInExDir);
-            if (!BuildConfig.ALLOW_RUNTIME_DOWNLOADS) {
-                Utilities.setUnityBaseLibrariesSource(bepInExDir, "");
-            } else {
-                Utilities.setUnityBaseLibrariesSource(bepInExDir, Utilities.DEFAULT_UNITY_BASE_LIBRARIES_SOURCE);
-                if (!BACKUP_UNITY_VERSION.equals(version)) {
-                    // (12/11, instalação do zero do CriCri) a peça que o BepInEx baixa sozinho na primeira vez: sem ela o jogo fecha
-                    // logo ao abrir. Agora o app a deixa no lugar antes; se não der, avisa em vez de abrir o jogo quebrado.
-                    final String baixando = getString(R.string.bootstrap_status_downloading_libunity);
-                    if (!UnityBaseLibraries.resolve(bepInExDir, version, () -> {
-                        Abertura.marcarPrimeiraVez();
-                        setPhaseStatus(baixando);
-                    })) {
-                        throw new Falha(FALHA_REDE, "Unity base libraries for " + version + " unavailable and no interop yet", null, false);
-                    }
-                }
-            }
-            Abertura.etapa(Abertura.MODS);
-            setPhaseStatus(getString(R.string.bootstrap_status_installing_mods));
-            java.util.Set<String> verificados = ModsManager.install(appContext, bepInExDir);
-            Abertura.etapa(Abertura.SEGURANCA);
-            if (!dev.allofus.fusioncore.tools.Integridade.conferir(appContext, bepInExDir, verificados, targetPackage)) {
-                throw new Falha(FALHA_ESTRANHOS, "Arquivos nao verificados na pasta de mods que nao deu para remover", null, true);
-            }
-            Abertura.etapa(Abertura.CONTA);
-            // Kaio Mods: sem login nem chave de servidor — só as opções de tela pro mod.
-            // (o kaio-mods.json já foi escrito pelo ModsManager.install, acima)
-            Otimizacoes.prepararJogo(appContext, getWindowManager().getDefaultDisplay(), bepInExDir);
-        } //we do something else
-        else{
-            dotnetDir = new File(getRuntimeDir(appContext), "mono");
+        if (useIl2Cpp2Mono) {
+            Abertura.etapa(Abertura.DADOS);
+            File assets = new File(dataOnSdCard, "Assets");
+            File copiedData = new File(assets, "bin/Data");
+            Utilities.copyAssets(gameContext.getApplicationInfo(), assets);
+            String version = UnityUtils.TryGetVersion(copiedData);
+            if (version == null) version = BACKUP_UNITY_VERSION;
+            File dotnetDir = new File(getRuntimeDir(appContext), "mono");
             Utilities.extractZipFromAssets(appContext, "il2cpp2mono-arm64.zip", dotnetDir);
-            ensureManagedDllsForMono(PersistentData);
+            ensureManagedDllsForMono(new File(dataOnSdCard, "PersistentData"));
+            Abertura.etapa(Abertura.MAPA);
+            return new FusionConfig(targetPackage, launcherComponent.flattenToString(), gameLibDir, appLibDir,
+                    appDataDir.getAbsolutePath(), codeCacheScoped.getAbsolutePath(), bepInExDir.getAbsolutePath(),
+                    dotnetDir.getAbsolutePath(), copiedData.getAbsolutePath(), version, useOriginalLibUnity, true,
+                    new String[]{}, new String[]{}, GetIL2CPPMap(new File(bepInExDir, "Deobfuscation")));
+        }
+
+        // progresso real na tela enquanto aguarda o que falta da preparação
+        Preparacao.Ouvinte ouvinte = (estado, porcento, etapa) -> {
+            if (estado == Preparacao.Estado.PREPARANDO) {
+                setPhaseStatus(getString(R.string.bootstrap_status_preparando_porcento, porcento));
+            }
+        };
+        Preparacao.ouvir(ouvinte);
+        Preparacao.Resultado r;
+        try {
+            Abertura.etapa(Abertura.DADOS);
+            r = Preparacao.aguardar(appContext, targetPackage, useOriginalLibUnity, false);
+            if (r.primeiraVez) Abertura.marcarPrimeiraVez();
+            Abertura.etapa(Abertura.MODS);
+            Preparacao.revalidarSeMudou(appContext, targetPackage);
+        } catch (Preparacao.Falha f) {
+            Preparacao.permitirNovaTentativa();
+            throw new Falha(f.paraAPessoa, f.getMessage(), f.getCause(), f.guardar);
+        } finally {
+            Preparacao.pararDeOuvir(ouvinte);
         }
 
         Abertura.etapa(Abertura.MAPA);
-        Map<String, String> il2cppMap = useIl2Cpp2Mono
-                ? GetIL2CPPMap(DeobfuscationDir)
-                : resolveIl2CppApiMap(new File(gameLibDir), codeCacheScoped, useOriginalLibUnity, DeobfuscationDir);
+        Map<String, String> il2cppMap = r.mapaApi;
+        if (r.precisaMapaManual) {
+            // jogo ofuscado sem mapa guardado: só agora pede o arquivo à pessoa (como antes)
+            File pastaMapa = new File(r.bepInExDir, "Deobfuscation");
+            Uri selected = promptForFile(R.string.boostrap_file_request_il2cpp_map, "map");
+            if (selected == null) {
+                runOnMainThread(() -> Toast.makeText(this, "WARNING: no il2cpp api deobfuscation map selected. are you sure you know what you are doing?", Toast.LENGTH_LONG).show());
+            } else {
+                try {
+                    copyUriToFile(selected, new File(pastaMapa, Preparacao.IL2CPP_API_MAP));
+                    il2cppMap = Preparacao.lerMapa(pastaMapa);
+                    if (!r.usarLibUnityOriginal && !il2cppMap.isEmpty()) {
+                        Il2CppApiMapper.patchLibUnity(new File(r.codeCacheScoped, "libunity.so"), il2cppMap);
+                    }
+                } catch (IOException e) {
+                    Log.e(TAG, "Couldn't copy the deobfuscated il2cpp api map!", e);
+                }
+            }
+        }
 
         return new FusionConfig(
                 targetPackage,
@@ -830,27 +664,17 @@ public class BootstrapActivity extends AppCompatActivity {
                 gameLibDir,
                 appLibDir,
                 appDataDir.getAbsolutePath(),
-                codeCacheScoped.getAbsolutePath(),
-                bepInExDir.getAbsolutePath(),
-                dotnetDir.getAbsolutePath(),
-                copiedData.getAbsolutePath(),
-                version,
-                useOriginalLibUnity,
-                useIl2Cpp2Mono,
+                r.codeCacheScoped.getAbsolutePath(),
+                r.bepInExDir.getAbsolutePath(),
+                r.dotnetDir.getAbsolutePath(),
+                r.copiedData.getAbsolutePath(),
+                r.versaoUnity,
+                r.usarLibUnityOriginal,
+                false,
                 new String[]{},
                 new String[]{},
                 il2cppMap
         );
-    }
-
-    /** Espera a linha das peças terminar (nunca deixa ela escrevendo sozinha depois de uma falha). */
-    private static void esperar(@Nullable Thread linha) {
-        if (linha == null) return;
-        try {
-            linha.join();
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
     }
 
     private void copyUriToFile(Uri sourceUri, File target) throws IOException {

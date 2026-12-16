@@ -22,9 +22,14 @@ Projeto de fã, sem afiliação com a Innersloth LLC nem com o CriCri/CRICRI BR.
 ## Como usar
 
 1. Instale o Among Us da Play Store e depois o APK do Kaio Mods.
-2. Abra o Kaio Mods e aperte **JOGAR**. Na primeira vez o app prepara o BepInEx
-   (pode baixar a libunity sem cortes e as bibliotecas Unity do FusionCore, se o
-   APK tiver sido compilado com downloads liberados) e o jogo abre com os mods.
+2. Abra o Kaio Mods: ele já começa a **preparar os mods em segundo plano**
+   (aparece "Preparando mods… X%" acima do botão) enquanto você navega em
+   Meus mods/Servidores/Otimização. Aperte **JOGAR** quando quiser: se já
+   preparou, entra direto; se ainda está preparando, a tela de carregamento
+   mostra o progresso e o jogo abre sozinho quando ficar pronto. Enquanto
+   prepara, também dá pra tocar em **Jogar sem mods agora** e entrar no
+   Among Us puro — mas os mods só entram fechando o jogo e abrindo pelo
+   Kaio Mods (veja abaixo por quê).
 3. Dentro do jogo, o botão **KAIO** no canto superior esquerdo abre o painel:
    FPS, resolução, qualidade, bloco de notas, mods ativos e servidor atual.
 
@@ -36,6 +41,21 @@ uma vez só, e a tela avisa. Não feche o app durante essa primeira vez: se
 fechar no meio, a geração recomeça na próxima abertura. Quando o Among Us
 atualiza, a geração acontece de novo (também uma vez só). Nas aberturas
 seguintes os arquivos já estão prontos e o jogo abre em segundos.
+
+Tudo o que dá pra preparar antes (copiar os dados do jogo, descompactar as
+peças, baixar o que falta, instalar os mods e conferir os arquivos) o app já
+faz **em segundo plano assim que abre**, sem você precisar apertar JOGAR e
+ficar olhando a tela. Só a geração do interop da primeira vez não tem como
+adiantar: ela acontece dentro do processo do jogo, na abertura dele.
+
+### Por que não dá pra ligar os mods no meio da partida?
+
+Porque, sem root, o Android não deixa um app mexer dentro de outro app que já
+está rodando. Os mods precisam nascer junto com o jogo: é o Kaio Mods que abre
+o Among Us já com tudo carregado. Se você entrou no jogo puro (sem mods), não
+tem como "injetar" depois sem fechar o jogo — e fechar no meio da partida
+perde a partida. Por isso o caminho é: preparar em segundo plano no launcher,
+apertar JOGAR e entrar uma vez só, já com as funções.
 
 ### Colocar uma .dll sua (Meus mods)
 
