@@ -136,11 +136,18 @@ public final class Integridade {
         return limparNucleo(nucleo, "", doZip.keySet());
     }
 
-    /** Versão + data de instalação do app: a lista oficial do núcleo só vale para o APK de onde saiu. null = não sei (não guarda nada). */
+    /**
+     * Só a versão do app (Kaio Mods, 16/12): antes era versão + data de instalação, então cada APK de teste instalado por cima
+     * invalidava a lista e o caminho completo relia o zip inteiro. Agora a lista sobrevive a reinstalações do mesmo versionCode.
+     * Seguro porque a lista não é confiança cega: se ela ficar velha (núcleo novo no disco, lista antiga), nucleoIgual falha e cai
+     * no caminho completo, que compara com o zip do APK, restaura o que difere e regrava a lista. Risco residual: um núcleo trocado
+     * sem mudar o versionCode E sem mudar o disco (a extração também não rodou, ver Utilities.appStamp) continua conferido contra a
+     * lista antiga — por isso trocar o BepInEx pede subir o versionCode. null = não sei (não guarda nada).
+     */
     private static String carimboDoApp(Context context) {
         try {
             PackageInfo info = context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
-            return (Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode) + "|" + info.lastUpdateTime;
+            return String.valueOf(Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode);
         } catch (Exception e) {
             return null;
         }
@@ -236,6 +243,21 @@ public final class Integridade {
     /**
      * interop is rebuilt by BepInEx when the game updates. So a new game version only forgets the memory, and the next launch, already with the new
      * files, remembers them. Same version with different files = someone changed them: all of it goes and BepInEx generates it again.
+     *
+     * Kaio Mods (16/12, "demora ~2 min esperando o mod carregar"): generating the interop is the ~2 min first launch. BepInEx also
+     * regenerates it for reasons other than a game update (the app/core changed under it), and then the memory above is stale: on the
+     * next launch the freshly generated files differed from the old memory, everything was deleted and BepInEx generated it AGAIN —
+     * two ~2 min generations back to back for one update. So: if BepInEx's own marker inside the interop (assembly-hash.txt, written
+     * by the generation) is NEWER than the memory file, the generation happened after the memory was recorded — accept the files as
+     * they are and refresh the memory instead of deleting. If the marker is older or missing, nothing changes: different files on the
+     * same game version are still treated as tampering and regenerated.
+     *
+     * Security trade-off, on purpose: the marker's mtime is not proof. A planted interop whose assembly-hash.txt carries a forged
+     * future mtime would be accepted and recorded as good. The mitigation is the narrowness of the exception — it only applies when
+     * BepInEx's internal marker postdates our own record (a plain file swap that leaves the old marker in place still gets caught
+     * and regenerated) — and the alternative cost was a guaranteed second ~2 min generation after every legitimate regeneration.
+     * Whoever can plant files with forged mtimes in the app's external folder could already swap the user's own plugin DLLs; the
+     * verified core and embedded mods are still checked byte for byte above.
      */
     static boolean conferirInterop(File interop, File memoria, String versao) {
         Map<String, String> agora = hashes(interop);
@@ -252,6 +274,15 @@ public final class Integridade {
             return false;
         }
         if (guardado.equals(formatar(versao, agora))) return false;
+        File marcador = new File(interop, "assembly-hash.txt");
+        long registradoEm = memoria.lastModified();
+        if (registradoEm > 0 && marcador.isFile() && marcador.lastModified() > registradoEm) {
+            // o BepInEx regenerou depois do registro (app/núcleo mudou): aceita e atualiza a memória, sem apagar nem gerar de novo
+            Log.i(TAG, "interop regenerado pelo BepInEx depois do registro (assembly-hash.txt mais novo que a memoria): "
+                    + "aceitando os arquivos atuais e atualizando a memoria, sem gerar de novo");
+            escreverTexto(memoria, formatar(versao, agora));
+            return false;
+        }
         Log.w(TAG, "interop alterado na mesma versao do jogo: gerando de novo");
         apagar(interop);
         //noinspection ResultOfMethodCallIgnored

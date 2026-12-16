@@ -28,6 +28,15 @@ Projeto de fã, sem afiliação com a Innersloth LLC nem com o CriCri/CRICRI BR.
 3. Dentro do jogo, o botão **KAIO** no canto superior esquerdo abre o painel:
    FPS, resolução, qualidade, bloco de notas, mods ativos e servidor atual.
 
+### Por que a primeira vez demora?
+
+Na primeira abertura, o BepInEx precisa gerar os arquivos de ligação com o
+jogo (o "interop") a partir do Among Us instalado — isso leva uns **2 minutos**,
+uma vez só, e a tela avisa. Não feche o app durante essa primeira vez: se
+fechar no meio, a geração recomeça na próxima abertura. Quando o Among Us
+atualiza, a geração acontece de novo (também uma vez só). Nas aberturas
+seguintes os arquivos já estão prontos e o jogo abre em segundos.
+
 ### Colocar uma .dll sua (Meus mods)
 
 - Tela **Meus mods → IMPORTAR DLL** e escolha o arquivo no seletor do Android.
@@ -57,20 +66,22 @@ Projeto de fã, sem afiliação com a Innersloth LLC nem com o CriCri/CRICRI BR.
   jogo, respeitando os Hz da tela. FPS acima dos Hz do painel não aparece.
 - **Contador de FPS**: só mostra o número medido; não muda o desempenho.
 - **Escala de resolução** 100/85/70/50%: menor = mais FPS e imagem mais borrada.
-  100% é o tamanho nativo do painel, que pode ser maior que o que o próprio jogo
-  escolhe — pode custar bateria.
+  100% não força nada (quem escolhe é o jogo) — forçar o painel inteiro custava
+  lag num celular de entrada.
 - **Qualidade** baixa/média/alta/original: anti-aliasing, textura (mipmap),
   sombras e luzes. Among Us é leve, então a diferença costuma ser pequena.
 - Dá pra mudar tudo na tela **Otimização** do app ou no menu KAIO dentro do jogo.
 
 ### Bloco de notas
 
-Inspirado nas funções do [Mira-NotePad](https://github.com/Maxi0fc/Mira-NotePad)
-(GPLv3), com implementação própria que funciona no jogo normal, sem Town of Us:
-abas **Geral** e **Suspeitos**, teclado do celular, modelos de um toque
-("ventou: ", "sus: ", "inocente: "...), cores pra marcar sus/inocente rápido e
-limpeza automática ao voltar pro lobby (configurável). É só o que você digita —
-nada é revelado automaticamente sobre cargo ou posição de ninguém.
+Adaptado do [Mira-NotePad](https://github.com/Maxi0fc/Mira-NotePad) original
+(GPLv3) pra versão atual do jogo, sem MiraAPI e sem Town of Us: botão de
+caderninho no HUD, janela estilo caderno pautado, abas **Notas Gerais** e
+**Suspeitos** com botão de trocar, teclado do celular, nomes coloridos ao
+digitar (cores, cargos, sus/inocente), modelos de um toque, cores pra marcar
+sus/inocente rápido e limpeza automática ao voltar pro lobby (configurável).
+É só o que você digita — nada é revelado automaticamente sobre cargo ou
+posição de ninguém.
 
 ## Compilar no GitHub (jeito fácil)
 
@@ -150,7 +161,7 @@ Antes de distribuir o APK, preencha o endereço do código-fonte (GPL):
 - [Fusion Core](https://github.com/All-Of-Us-Mods/FusionCore) e BepInExFusion — All Of Us
 - [CriCri Mods](https://github.com/Cricri124/CriCri-Mods) — CriCri (base deste fork;
   servidor, chave de conta e catálogo remoto do CriCri foram removidos)
-- [Mira-NotePad](https://github.com/Maxi0fc/Mira-NotePad) — Maxi0fc (inspiração do bloco de notas)
+- [Mira-NotePad](https://github.com/Maxi0fc/Mira-NotePad) — Maxi0fc / IdkImNeil (bloco de notas adaptado dele, GPLv3)
 - BepInEx, Il2CppInterop, HarmonyX e demais peças: veja `assets/legal/TERCEIROS.txt`
 
 Este projeto não é afiliado ao Among Us nem à Innersloth LLC, e o conteúdo dele

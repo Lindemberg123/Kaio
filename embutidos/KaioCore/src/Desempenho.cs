@@ -83,20 +83,32 @@ namespace KaioMods.Core
             if (Application.targetFrameRate != alvo) Application.targetFrameRate = alvo;
         }
 
+        // Screen.resolutions aloca um array novo a cada leitura: le uma vez
+        // e guarda (a lista do painel nao muda com o jogo aberto).
+        static Resolution[] _resolucoes;
+        static int _maiorHz = -1;
+
+        static Resolution[] Resolucoes()
+        {
+            if (_resolucoes == null)
+            {
+                try { _resolucoes = Screen.resolutions; } catch { _resolucoes = new Resolution[0]; }
+            }
+            return _resolucoes;
+        }
+
         static int MaiorHzListado()
         {
+            if (_maiorHz >= 0) return _maiorHz;
             int maior = 0;
-            try
-            {
-                var lista = Screen.resolutions;
-                for (int i = 0; i < lista.Length; i++)
-                    maior = Math.Max(maior, (int)Math.Round(lista[i].refreshRateRatio.value));
-            }
-            catch { }
+            var lista = Resolucoes();
+            for (int i = 0; i < lista.Length; i++)
+                maior = Math.Max(maior, (int)Math.Round(lista[i].refreshRateRatio.value));
             if (maior <= 0)
             {
                 try { maior = (int)Math.Round(Screen.currentResolution.refreshRateRatio.value); } catch { }
             }
+            _maiorHz = maior;
             return maior;
         }
 
@@ -107,30 +119,36 @@ namespace KaioMods.Core
             taxa = default;
             bool achou = false;
             double melhor = 0;
-            try
+            var lista = Resolucoes();
+            for (int i = 0; i < lista.Length; i++)
             {
-                var lista = Screen.resolutions;
-                for (int i = 0; i < lista.Length; i++)
-                {
-                    var rr = lista[i].refreshRateRatio;
-                    if (rr.value <= limite + 0.5 && rr.value > melhor) { melhor = rr.value; taxa = rr; achou = true; }
-                }
+                var rr = lista[i].refreshRateRatio;
+                if (rr.value <= limite + 0.5 && rr.value > melhor) { melhor = rr.value; taxa = rr; achou = true; }
             }
-            catch { }
             return achou;
         }
 
         // --- Resolucao ---
         // Escala sobre o tamanho nativo do painel, mantendo a proporcao.
-        // So pede se estiver diferente, no maximo 6 pedidos por alvo/cena:
-        // tamanho que o Unity nao aceita nao vira loop de pedidos a cada reaplicacao.
+        // 100% = NAO forcar nada: quem escolhe e o jogo. Antes o padrao
+        // forcava o painel inteiro (o jogo sozinho desenha menor), o que
+        // num celular de entrada e mais fill-rate, calor e lag - e cada
+        // SetResolution pode dar um engasgo. So escala menor que 100%
+        // pede tamanho novo, no maximo 3 pedidos por alvo (sem zerar a
+        // contagem a cada troca de cena).
         void AplicarResolucao(Configuracao cfg, string cena)
         {
+            if (cfg.EscalaResolucao >= 0.99)
+            {
+                // so garante a taxa da tela se o limite passar de 60
+                if (cfg.FpsLimite > 60) GarantirTaxa(cfg.FpsLimite);
+                return;
+            }
             if (_nativaL <= 0 || _nativaA <= 0) return;
             int largura = Math.Max(320, (int)Math.Round(_nativaL * cfg.EscalaResolucao));
             int altura = Math.Max(180, (int)Math.Round(_nativaA * cfg.EscalaResolucao));
 
-            if (largura != _pedidoL || altura != _pedidoA || cena != _cenaDasTentativas)
+            if (largura != _pedidoL || altura != _pedidoA)
             {
                 _pedidoL = largura;
                 _pedidoA = altura;
@@ -145,7 +163,7 @@ namespace KaioMods.Core
                 if (cfg.FpsLimite > 60) GarantirTaxa(cfg.FpsLimite);
                 return;
             }
-            if (_tentativas >= 6) return;
+            if (_tentativas >= 3) return;
             _tentativas++;
 
             bool nativa = largura == _nativaL && altura == _nativaA;
@@ -154,15 +172,15 @@ namespace KaioMods.Core
             else
                 Screen.SetResolution(largura, altura, FullScreenMode.FullScreenWindow);
 
-            if (_tentativas == 6)
+            if (_tentativas == 3)
                 Plugin.Registro?.LogWarning("[kaio] resolucao " + largura + "x" + altura +
-                    " nao pegou em 6 pedidos; paro ate trocar a opcao ou a cena");
+                    " nao pegou em 3 pedidos; paro ate trocar a opcao");
         }
 
         int _trocasDeTaxa;
         void GarantirTaxa(int limite)
         {
-            if (_trocasDeTaxa >= 6) return;
+            if (_trocasDeTaxa >= 3) return;
             double atual;
             try { atual = Screen.currentResolution.refreshRateRatio.value; } catch { return; }
             if (atual + 0.5 >= limite) return;

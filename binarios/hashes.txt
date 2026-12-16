@@ -1,8 +1,8 @@
 # SHA-256 de todos os binarios restaurados (upstream + .b64). Formato sha256sum.
-e9635c613ad5771eccb4c1f861a998b479c68876e8e5f1d9d2f3f866f412e149  embutidos/KaioCore/KaioCore.dll
+3df23e675cc3b7e66feeea5bb9f2b5f7f96eee8aadfc59c044eccff7cef48225  embutidos/KaioCore/KaioCore.dll
 cde9352c7fa85b9f27c2682a3d1ea6e2a5bfbd8fee837c01387c4b61ddd9d3e0  fusionApp/src/main/assets/BepInEx-arm64.zip
 a25c4d9f2bc9c8b8221ceb9b4462fc5bb145a135112110b3441eee093c6dcb78  fusionApp/src/main/assets/dotnet-arm64.zip
-e9635c613ad5771eccb4c1f861a998b479c68876e8e5f1d9d2f3f866f412e149  fusionApp/src/main/assets/mods/KaioCore.dll
+3df23e675cc3b7e66feeea5bb9f2b5f7f96eee8aadfc59c044eccff7cef48225  fusionApp/src/main/assets/mods/KaioCore.dll
 3ac5a07d9917b59d603073f692a407d479896124affcf22625c9eaab17cd921f  fusionApp/src/main/assets/mods/Metavibora.dll
 f95058fdda321edeb2aeeaf4fe0fa5fde63c7cc75bc5f7d8ec2df9fc4a237dbd  fusionApp/src/main/jniLibs/arm64-v8a/libSystem.Globalization.Native.so
 a25f98dac3fb9571c1b022945480dc890d6e3f5a9bea1dd865b1cc9ed5bee8a6  fusionApp/src/main/jniLibs/arm64-v8a/libSystem.IO.Compression.Native.so

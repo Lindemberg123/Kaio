@@ -1,6 +1,6 @@
 // Kaio Mods - nucleo (KaioCore), GPL-3.0. Implementacao propria.
-// Bloco de notas inspirado nas funcoes do Maxi0fc/Mira-NotePad (GPLv3):
-// abas separadas e limpar ao voltar ao lobby. Nenhum codigo copiado.
+// Persistencia das notas (o original guardava so em memoria; aqui fica em
+// arquivo). Janela adaptada do Mira-NotePad (GPLv3): ver BlocoDeNotas.cs.
 // So guarda o que o jogador digita - nada automatico sobre cargo, posicao
 // ou qualquer informacao de outro jogador.
 using System;

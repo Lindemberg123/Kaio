@@ -1,11 +1,13 @@
-// Kaio Mods - nucleo (KaioCore) 1.0.0, GPL-3.0.
+// Kaio Mods - nucleo (KaioCore) 1.1.0, GPL-3.0.
 // Plugin BepInEx IL2CPP embutido no launcher (fork do CriCri-Mods/Fusion Core).
 // Faz: config do launcher (kaio-mods.json), FPS/resolucao/qualidade, menu KAIO
 // no jogo, bloco de notas manual e regiao/servidor da config.
 // Sem Harmony: tudo roda de Update/OnGUI de um MonoBehaviour DontDestroyOnLoad,
 // padrao do CriCriServidor (no Android, mensagem Unity sempre dispara).
-// Creditos GPL: CriCri-Mods/Fusion Core; Maxi0fc/Mira-NotePad (GPLv3) so pela
-// ideia das funcoes do bloco de notas - implementacao propria, nada copiado.
+// Creditos GPL: CriCri-Mods/Fusion Core. O bloco de notas e adaptado do
+// Mira-NotePad original (Maxi0fc/Mira-NotePad, GPLv3; metadados: IdkImNeil /
+// neilmjain/TOUNotepad) para o jogo vanilla, sem MiraAPI/Town of Us - ver
+// BlocoDeNotas.cs para o que veio do original e o que ficou de fora.
 using System;
 using BepInEx;
 using BepInEx.Unity.IL2CPP;
@@ -18,7 +20,7 @@ namespace KaioMods.Core
     public sealed class Plugin : BasePlugin
     {
         public const string Id = "br.com.kaio.core";
-        public const string Versao = "1.0.0";
+        public const string Versao = "1.1.0";
         internal static BepInEx.Logging.ManualLogSource Registro;
 
         public override void Load()

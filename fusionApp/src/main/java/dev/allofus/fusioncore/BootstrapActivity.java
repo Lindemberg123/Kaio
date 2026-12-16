@@ -332,7 +332,12 @@ public class BootstrapActivity extends AppCompatActivity {
 
         try {
             Abertura.etapa(Abertura.ABRIR);
-            setPhaseStatus(getString(R.string.bootstrap_status_launching));
+            // Kaio Mods (16/12, "~2 min esperando o mod carregar"): quem demora é a geração do interop dentro do jogo, e ela
+            // acontece DEPOIS desta tela. Se ela vai acontecer agora, a tela diz isso antes de entregar o jogo, em vez de um
+            // "Abrindo o Among Us…" que fica parado dois minutos sem explicação. Nas aberturas normais, nada muda.
+            setPhaseStatus(getString(vaiGerarInterop(config)
+                    ? R.string.bootstrap_status_primeira_vez
+                    : R.string.bootstrap_status_launching));
             initializeFusion(config);
             Lancar lancar = tela -> {
                 try {
@@ -617,6 +622,20 @@ public class BootstrapActivity extends AppCompatActivity {
         return context.getDir("fusion_runtime", Context.MODE_PRIVATE);
     }
 
+    /**
+     * O BepInEx vai gerar o interop nesta abertura (a parte dos ~2 min)? Sim quando a pasta interop ainda não existe ou está vazia
+     * (primeira vez, ou a Integridade acabou de apagá-la na etapa SEGURANÇA) — um list() só, sem custo — ou quando a Abertura marcou
+     * primeira vez (dados do jogo recopiados/baixados: jogo atualizado regenera mesmo com a pasta cheia do interop velho). O preço
+     * do "ou": uma abertura que só reextraiu as peças também mostra o aviso, mesmo abrindo rápido. No caminho Il2Cpp2Mono não há
+     * geração de interop, então nunca avisa.
+     */
+    private static boolean vaiGerarInterop(FusionConfig config) {
+        if (config.isIl2Cpp2Mono) return false;
+        if (Abertura.primeiraVez()) return true;
+        String[] itens = new File(config.bepInExDirectory, "interop").list();
+        return itens == null || itens.length == 0;
+    }
+
     HashMap<String, String> GetIL2CPPMap(File DeobfuscationDir){
         File MapFile = new File(DeobfuscationDir, IL2CPP_API_MAP);
         HashMap<String, String> map = new HashMap<>();
@@ -649,7 +668,7 @@ public class BootstrapActivity extends AppCompatActivity {
      * A preparação, etapa por etapa (cada uma medida pela Abertura). O que cada uma custa por natureza:
      *  - dados: copiar assets/bin/Data do APK do jogo para a pasta do app. Só na primeira vez e quando o Among Us atualiza (centenas de MB).
      *  - unity: achar a versão da Unity (lê 32 bytes) e ter a libunity sem cortes: baixada uma vez (dezenas de MB, rede), depois só conferida.
-     *  - pecas: descompactar o BepInEx (8 MB) e o .NET (67 MB) de dentro do APK. Só quando o app é instalado/atualizado; roda EM PARALELO com
+     *  - pecas: descompactar o BepInEx (8 MB) e o .NET (67 MB) de dentro do APK. Só quando o zip muda (versionCode/tamanho); roda EM PARALELO com
      *    "dados" e "unity" desde 11/11 (são discos e pastas diferentes; na primeira abertura eram 4,6 s parados na fila, medidos em 08/11).
      *  - mods: pôr os DLLs ligados em BepInEx/plugins (sha256 de poucos MB).
      *  - seguranca: Integridade, a cada JOGAR: sha256 do núcleo do BepInEx (8 MB) e do interop (50 MB), agora em paralelo.

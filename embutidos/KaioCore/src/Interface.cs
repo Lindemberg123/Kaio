@@ -1,8 +1,14 @@
 // Kaio Mods - nucleo (KaioCore), GPL-3.0. Implementacao propria.
-// Menu KAIO + bloco de notas em IMGUI (OnGUI), botoes grandes de toque,
-// preto/verde neon + amarelo, escala pela altura da tela.
-// Bloco de notas inspirado nas funcoes do Maxi0fc/Mira-NotePad (GPLv3);
-// so guarda o que o jogador digita, nada automatico sobre ninguem.
+// Menu KAIO em IMGUI (so o botao e o painel; o bloco de notas virou
+// sprites/TextMeshPro em BlocoDeNotas.cs, adaptado do Mira-NotePad
+// original, GPLv3 - ver creditos la).
+//
+// Desempenho: o OnGUI antigo redesenhava ~30 controles do bloco de notas
+// a cada evento de GUI (varios por frame) e o Update vigiava cena/lobby e
+// reaplicava FPS/resolucao a cada 2 s relendo a lista de resolucoes.
+// Agora: painel fechado = 1 botao (+ contador com texto cacheado);
+// vigia de cena/lobby/reuniao a 4 Hz; reaplicacao a cada 5 s e so do que
+// mudou (ver Desempenho.cs); notas carregam so na primeira abertura.
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -16,41 +22,25 @@ namespace KaioMods.Core
 
         Configuracao _cfg;
         Notas _notas;
+        bool _notasCarregadas;
         readonly Desempenho _desempenho = new Desempenho();
         readonly Regiao _regiao = new Regiao();
+        readonly BlocoDeNotas _bloco = new BlocoDeNotas();
         bool _pronto;
 
-        // FPS medido (media de 0,5 s)
+        // FPS medido (media de 0,5 s), so conta se o contador estiver ligado
         int _quadros;
-        float _tempoQuadros, _fpsMedido;
+        float _tempoQuadros;
+        string _rotuloFps = "FPS --";
 
-        float _proxReaplicar, _proxSalvarNotas;
+        float _proxVigia, _proxReaplicar, _proxSalvarNotas;
         string _cena = "";
-        bool _estavaNoLobby, _limpouNestaEntrada;
+        bool _estavaNoLobby, _limpouNestaEntrada, _estavaEmReuniao;
         float _lobbyDesde = -1f;
 
-        // Interface
-        bool _painelAberto, _notasAberto;
-        int _aba; // 0 = Geral, 1 = Suspeitos
-        string _modoCor = "sus"; // "sus" ou "inocente"
+        bool _painelAberto;
         Vector2 _rolagemPainel;
-        TouchScreenKeyboard _teclado;
-        int _tecladoAba;
-
-        static readonly string[] Modelos = { "ventou: ", "tava com: ", "sus: ", "inocente: ", "task: ", "morreu: " };
-        static readonly string[] NomesCores =
-        {
-            "Vermelho", "Azul", "Verde", "Rosa", "Laranja",
-            "Amarelo", "Preto", "Branco", "Roxo", "Marrom",
-            "Ciano", "Lima", "Cinza", "Banana", "Coral"
-        };
-        static readonly Color[] Cores =
-        {
-            Cor(0xC5, 0x11, 0x11), Cor(0x13, 0x2E, 0xD1), Cor(0x11, 0x7F, 0x2D), Cor(0xED, 0x54, 0xBA), Cor(0xEF, 0x7D, 0x0D),
-            Cor(0xF5, 0xF5, 0x57), Cor(0x3F, 0x47, 0x4E), Cor(0xD6, 0xE0, 0xF0), Cor(0x6B, 0x2F, 0xBB), Cor(0x71, 0x49, 0x1E),
-            Cor(0x38, 0xFE, 0xDC), Cor(0x50, 0xEF, 0x39), Cor(0x83, 0x97, 0xA2), Cor(0xED, 0xE8, 0xA0), Cor(0xEC, 0x75, 0x78)
-        };
-        static Color Cor(int r, int g, int b) => new Color(r / 255f, g / 255f, b / 255f, 1f);
+        string _textoServidor, _textoMods; // cache do painel, refeito ao abrir
 
         void Start() => GarantirPronto();
 
@@ -59,7 +49,8 @@ namespace KaioMods.Core
             if (_pronto) return;
             _pronto = true;
             _cfg = Configuracao.Carregar();
-            _notas = Notas.Carregar();
+            _notas = new Notas(); // arquivo so le na primeira abertura das notas
+            _bloco.Ligar(_notas, MarcarNotasSujas, GarantirNotasCarregadas);
             try { _cena = SceneManager.GetActiveScene().name ?? ""; } catch { }
             _desempenho.CapturarOriginais();
             _desempenho.Aplicar(_cfg, _cena);
@@ -70,6 +61,21 @@ namespace KaioMods.Core
                 ", mods [" + string.Join(", ", _cfg.ModsAtivos) + "]");
         }
 
+        void GarantirNotasCarregadas()
+        {
+            if (_notasCarregadas) return;
+            _notasCarregadas = true;
+            var lidas = Notas.Carregar();
+            _notas.Geral = lidas.Geral;
+            _notas.Suspeitos = lidas.Suspeitos;
+        }
+
+        void MarcarNotasSujas()
+        {
+            // salvar com debounce: digitar nao escreve no disco a cada tecla
+            _proxSalvarNotas = Time.unscaledTime + 1.5f;
+        }
+
         void Update()
         {
             try
@@ -77,27 +83,39 @@ namespace KaioMods.Core
                 GarantirPronto();
                 float agora = Time.unscaledTime;
 
-                _quadros++;
-                _tempoQuadros += Time.unscaledDeltaTime;
-                if (_tempoQuadros >= 0.5f)
+                if (_cfg.MostrarFps)
                 {
-                    _fpsMedido = _quadros / _tempoQuadros;
-                    _quadros = 0;
-                    _tempoQuadros = 0f;
+                    _quadros++;
+                    _tempoQuadros += Time.unscaledDeltaTime;
+                    if (_tempoQuadros >= 0.5f)
+                    {
+                        _rotuloFps = "FPS " + Math.Round(_quadros / _tempoQuadros);
+                        _quadros = 0;
+                        _tempoQuadros = 0f;
+                    }
                 }
 
-                VigiarCenaELobby(agora);
+                // toque/teclado das notas: por frame, mas sai na primeira
+                // linha se nada estiver visivel
+                _bloco.SondarToque();
+
+                if (agora >= _proxVigia)
+                {
+                    _proxVigia = agora + 0.25f; // 4 Hz, como os mods do CriCri
+                    VigiarCenaELobby(agora);
+                    _bloco.VigiarHud(_cfg.MenuKaio);
+                }
+
                 _regiao.Atualizar(_cfg, agora);
-                SincronizarTeclado();
 
                 if (agora >= _proxReaplicar)
                 {
-                    _proxReaplicar = agora + 2f;
+                    _proxReaplicar = agora + 5f;
                     _desempenho.Aplicar(_cfg, _cena);
                 }
                 if (_notas.Sujo && agora >= _proxSalvarNotas)
                 {
-                    _proxSalvarNotas = agora + 1f;
+                    _proxSalvarNotas = agora + 1.5f;
                     _notas.Salvar();
                 }
             }
@@ -108,9 +126,9 @@ namespace KaioMods.Core
         }
 
         // O lobby do Among Us nao e uma cena separada: ele vive na cena
-        // OnlineGame (LobbyBehaviour presente e sem ShipStatus). Entao alem
-        // da cena "Lobby" (se um dia existir), a entrada no lobby e detectada
-        // por essa transicao - vale ao entrar na sala e ao voltar da partida.
+        // OnlineGame (LobbyBehaviour presente e sem ShipStatus). A entrada
+        // no lobby e detectada por essa transicao (vale ao entrar na sala
+        // e ao voltar da partida); reuniao fecha o bloco, como o original.
         void VigiarCenaELobby(float agora)
         {
             string cena = "";
@@ -118,9 +136,13 @@ namespace KaioMods.Core
             if (cena != _cena)
             {
                 _cena = cena;
-                _desempenho.EsquecerTentativas();
                 if (cena == "Lobby") LimparNotasSePedido("cena Lobby");
             }
+
+            bool emReuniao = false;
+            try { emReuniao = MeetingHud.Instance != null; } catch { }
+            if (emReuniao && !_estavaEmReuniao && _bloco.Aberto) _bloco.Fechar();
+            _estavaEmReuniao = emReuniao;
 
             bool noLobby = false;
             try { noLobby = LobbyBehaviour.Instance != null && ShipStatus.Instance == null; } catch { }
@@ -142,56 +164,11 @@ namespace KaioMods.Core
         void LimparNotasSePedido(string motivo)
         {
             if (!_cfg.NotasLimparNoLobby) return;
+            GarantirNotasCarregadas();
             if (_notas.Geral.Length == 0 && _notas.Suspeitos.Length == 0) return;
-            _notas.LimparTudo();
+            _bloco.LimparTudo();
+            _notas.Salvar();
             Plugin.Registro?.LogInfo("[kaio] notas limpas (" + motivo + ")");
-        }
-
-        // --- Teclado do Android ---
-        void AbrirTeclado()
-        {
-            try
-            {
-                _tecladoAba = _aba;
-                _teclado = TouchScreenKeyboard.Open(TextoDaAba(_aba), TouchScreenKeyboardType.Default,
-                    false, true, false, false, "Escreva suas notas");
-            }
-            catch (Exception e)
-            {
-                Plugin.Registro?.LogWarning("[kaio] teclado: " + e.Message);
-                _teclado = null;
-            }
-        }
-
-        void SincronizarTeclado()
-        {
-            if (_teclado == null) return;
-            try
-            {
-                string texto = _teclado.text ?? "";
-                if (texto != TextoDaAba(_tecladoAba))
-                {
-                    DefinirTextoDaAba(_tecladoAba, texto);
-                    _notas.Sujo = true;
-                }
-                var estado = _teclado.status;
-                if (estado == TouchScreenKeyboard.Status.Done ||
-                    estado == TouchScreenKeyboard.Status.Canceled ||
-                    estado == TouchScreenKeyboard.Status.LostFocus)
-                {
-                    _teclado = null;
-                    _notas.Salvar();
-                }
-            }
-            catch { _teclado = null; }
-        }
-
-        string TextoDaAba(int aba) => aba == 0 ? _notas.Geral : _notas.Suspeitos;
-
-        void DefinirTextoDaAba(int aba, string texto)
-        {
-            if (aba == 0) _notas.Geral = texto ?? "";
-            else _notas.Suspeitos = texto ?? "";
         }
 
         // --- Mudancas do painel: aplica na hora e salva no kaio-mods.json ---
@@ -200,6 +177,7 @@ namespace KaioMods.Core
             _cfg.Salvar();
             _desempenho.EsquecerTentativas();
             _desempenho.Aplicar(_cfg, _cena);
+            _textoServidor = null; // painel remonta os textos na proxima abertura
         }
 
         void CiclarLimite()
@@ -223,10 +201,9 @@ namespace KaioMods.Core
             Mudou();
         }
 
-        // ================= IMGUI =================
+        // ================= IMGUI (so menu KAIO) =================
         float _escalaEstilos = -1f;
-        GUIStyle _fundo, _titulo, _rotulo, _botao, _botaoDestaque, _areaTexto, _contador;
-        GUIStyle[] _botoesCor;
+        GUIStyle _fundo, _titulo, _rotulo, _botao, _botaoDestaque, _contador;
         static readonly Dictionary<int, Texture2D> Texturas = new Dictionary<int, Texture2D>();
 
         static Texture2D Textura(Color cor)
@@ -279,15 +256,6 @@ namespace KaioMods.Core
             _botao = Estilo(cinzaBotao, verde, fonte, true, TextAnchor.MiddleCenter);
             _botaoDestaque = Estilo(new Color(0.05f, 0.35f, 0.05f, 0.98f), amarelo, fonte, true, TextAnchor.MiddleCenter);
             _contador = Estilo(preto, amarelo, fonte, true, TextAnchor.MiddleCenter);
-            _areaTexto = Estilo(new Color(0.05f, 0.05f, 0.05f, 0.97f), Color.white, fonte, false, TextAnchor.UpperLeft);
-
-            _botoesCor = new GUIStyle[Cores.Length];
-            for (int i = 0; i < Cores.Length; i++)
-            {
-                Color c = Cores[i];
-                float brilho = 0.299f * c.r + 0.587f * c.g + 0.114f * c.b;
-                _botoesCor[i] = Estilo(c, brilho > 0.55f ? Color.black : Color.white, fontePequena, true, TextAnchor.MiddleCenter);
-            }
         }
 
         void OnGUI()
@@ -295,6 +263,7 @@ namespace KaioMods.Core
             try
             {
                 GarantirPronto();
+                if (!_cfg.MenuKaio && !_cfg.MostrarFps) return;
                 float s = Mathf.Clamp(Screen.height / 720f, 0.5f, 1.6f);
                 GarantirEstilos(s);
                 GUI.depth = -100;
@@ -302,8 +271,7 @@ namespace KaioMods.Core
                 if (_cfg.MostrarFps)
                 {
                     float w = 118f * s, h = 40f * s;
-                    GUI.Box(new Rect(Screen.width - w - 10f * s, 10f * s, w, h),
-                        "FPS " + Math.Round(_fpsMedido), _contador);
+                    GUI.Box(new Rect(Screen.width - w - 10f * s, 10f * s, w, h), _rotuloFps, _contador);
                 }
 
                 if (!_cfg.MenuKaio) return;
@@ -312,11 +280,14 @@ namespace KaioMods.Core
                 if (GUI.Button(new Rect(margem, margem, 96f * s, 50f * s), "KAIO", _botaoDestaque))
                 {
                     _painelAberto = !_painelAberto;
-                    if (_painelAberto) _notasAberto = false;
+                    if (_painelAberto)
+                    {
+                        _bloco.Fechar();
+                        _textoServidor = null;
+                    }
                 }
 
                 if (_painelAberto) DesenharPainel(s, margem);
-                if (_notasAberto) DesenharNotas(s);
             }
             catch (Exception e)
             {
@@ -331,11 +302,15 @@ namespace KaioMods.Core
             float alturaMax = Screen.height - y0 - margem;
             float linha = 48f * s, espaco = 7f * s, pad = 12f * s;
 
-            string mods = _cfg.ModsAtivos.Count == 0 ? "nenhum" : string.Join(", ", _cfg.ModsAtivos);
-            if (mods.Length > 220) mods = mods.Substring(0, 220) + "...";
-            string servidor = _cfg.ServidorAtivo == null
-                ? "Servidor: Oficial"
-                : "Servidor: " + _cfg.ServidorAtivo.Nome + " (" + _cfg.ServidorAtivo.Host + ":" + _cfg.ServidorAtivo.Porta + ")";
+            if (_textoServidor == null)
+            {
+                string mods = _cfg.ModsAtivos.Count == 0 ? "nenhum" : string.Join(", ", _cfg.ModsAtivos);
+                if (mods.Length > 220) mods = mods.Substring(0, 220) + "...";
+                _textoMods = "Mods ativos: " + mods;
+                _textoServidor = _cfg.ServidorAtivo == null
+                    ? "Servidor: Oficial"
+                    : "Servidor: " + _cfg.ServidorAtivo.Nome + " (" + _cfg.ServidorAtivo.Host + ":" + _cfg.ServidorAtivo.Porta + ")";
+            }
 
             // titulo + 5 botoes + servidor + mods + fechar
             float conteudo = pad * 2 + 38f * s + espaco + 5 * (linha + espaco)
@@ -380,111 +355,21 @@ namespace KaioMods.Core
 
             if (GUI.Button(new Rect(x, y, w, linha), "Bloco de notas", _botaoDestaque))
             {
-                _notasAberto = true;
+                GarantirNotasCarregadas();
                 _painelAberto = false;
+                _bloco.Abrir();
             }
             y += linha + espaco;
 
-            GUI.Label(new Rect(x, y, w, 44f * s), servidor, _rotulo);
+            GUI.Label(new Rect(x, y, w, 44f * s), _textoServidor, _rotulo);
             y += 44f * s + espaco;
-            GUI.Label(new Rect(x, y, w, 72f * s), "Mods ativos: " + mods, _rotulo);
+            GUI.Label(new Rect(x, y, w, 72f * s), _textoMods, _rotulo);
             y += 72f * s + espaco;
 
             if (GUI.Button(new Rect(x, y, w, linha), "Fechar", _botao))
                 _painelAberto = false;
 
             GUI.EndScrollView();
-        }
-
-        void DesenharNotas(float s)
-        {
-            float margem = 8f * s;
-            float largura = Math.Min(660f * s, Screen.width - 2f * margem);
-            float altura = Math.Min(610f * s, Screen.height - 2f * margem);
-            float x0 = Screen.width - largura - margem;
-            float y0 = margem;
-            GUI.Box(new Rect(x0, y0, largura, altura), "", _fundo);
-
-            float pad = 12f * s, espaco = 6f * s;
-            float x = x0 + pad, w = largura - 2 * pad, y = y0 + pad;
-
-            // Titulo + fechar
-            GUI.Label(new Rect(x, y, w - 120f * s, 40f * s), "BLOCO DE NOTAS", _titulo);
-            if (GUI.Button(new Rect(x + w - 112f * s, y, 112f * s, 42f * s), "Fechar", _botao))
-            {
-                _notasAberto = false;
-                _notas.Salvar();
-            }
-            y += 42f * s + espaco;
-
-            // Abas
-            float abaW = (w - espaco) / 2f;
-            if (GUI.Button(new Rect(x, y, abaW, 44f * s), "Geral", _aba == 0 ? _botaoDestaque : _botao)) _aba = 0;
-            if (GUI.Button(new Rect(x + abaW + espaco, y, abaW, 44f * s), "Suspeitos", _aba == 1 ? _botaoDestaque : _botao)) _aba = 1;
-            y += 44f * s + espaco;
-
-            // Altura do texto = o que sobra depois das fileiras fixas de baixo.
-            float fixoBaixo = 2 * 40f * s + espaco          // modelos (2 fileiras)
-                + espaco + 42f * s                          // modo sus/inocente
-                + espaco + 3 * 40f * s + 2 * espaco         // cores (3 fileiras)
-                + espaco + 48f * s                          // editar/limpar
-                + pad;
-            float alturaTexto = Math.Max(70f * s, y0 + altura - y - fixoBaixo - espaco);
-            string atual = TextoDaAba(_aba);
-            string editado = GUI.TextArea(new Rect(x, y, w, alturaTexto), atual, _areaTexto);
-            if (_teclado == null && editado != atual)
-            {
-                DefinirTextoDaAba(_aba, editado);
-                _notas.Sujo = true;
-            }
-            y += alturaTexto + espaco;
-
-            // Modelos de um toque (acrescentam na aba atual)
-            float modeloW = (w - 2 * espaco) / 3f;
-            for (int i = 0; i < Modelos.Length; i++)
-            {
-                float mx = x + (i % 3) * (modeloW + espaco);
-                float my = y + (i / 3) * (40f * s + espaco);
-                if (GUI.Button(new Rect(mx, my, modeloW, 40f * s), Modelos[i].Trim(), _botao))
-                {
-                    DefinirTextoDaAba(_aba, Notas.Acrescentar(TextoDaAba(_aba), Modelos[i]));
-                    _notas.Salvar();
-                }
-            }
-            y += 2 * 40f * s + 2 * espaco;
-
-            // Modo para as cores
-            float modoW = (w - 90f * s - 2 * espaco) / 2f;
-            GUI.Label(new Rect(x, y, 90f * s, 42f * s), "Cor:", _rotulo);
-            if (GUI.Button(new Rect(x + 90f * s + espaco, y, modoW, 42f * s), "SUS",
-                    _modoCor == "sus" ? _botaoDestaque : _botao)) _modoCor = "sus";
-            if (GUI.Button(new Rect(x + 90f * s + 2 * espaco + modoW, y, modoW, 42f * s), "INOCENTE",
-                    _modoCor == "inocente" ? _botaoDestaque : _botao)) _modoCor = "inocente";
-            y += 42f * s + espaco;
-
-            // Cores: tocar acrescenta "sus: Vermelho" (ou inocente) em Suspeitos
-            float corW = (w - 4 * espaco) / 5f;
-            for (int i = 0; i < NomesCores.Length; i++)
-            {
-                float cx = x + (i % 5) * (corW + espaco);
-                float cy = y + (i / 5) * (40f * s + espaco);
-                if (GUI.Button(new Rect(cx, cy, corW, 40f * s), NomesCores[i], _botoesCor[i]))
-                {
-                    _notas.Suspeitos = Notas.Acrescentar(_notas.Suspeitos, _modoCor + ": " + NomesCores[i] + "\n");
-                    _aba = 1;
-                    _notas.Salvar();
-                }
-            }
-            y += 3 * 40f * s + 3 * espaco;
-
-            // Editar (teclado do Android) + limpar a aba atual
-            float acaoW = (w - espaco) / 2f;
-            if (GUI.Button(new Rect(x, y, acaoW, 48f * s), "Editar", _botaoDestaque)) AbrirTeclado();
-            if (GUI.Button(new Rect(x + acaoW + espaco, y, acaoW, 48f * s), "Limpar aba", _botao))
-            {
-                DefinirTextoDaAba(_aba, "");
-                _notas.Salvar();
-            }
         }
     }
 }

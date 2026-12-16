@@ -1,7 +1,7 @@
 // Kaio Mods - nucleo (KaioCore), GPL-3.0. Implementacao propria.
 // Creditos: CriCri-Mods / Fusion Core (GPL-3.0) pelo launcher e pelos padroes
-// de regiao/FPS; Maxi0fc/Mira-NotePad (GPLv3) so pela ideia das funcoes do
-// bloco de notas (abas, limpar no lobby) - nenhum codigo copiado.
+// de regiao/FPS; bloco de notas adaptado do Mira-NotePad (GPLv3), ver
+// BlocoDeNotas.cs.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -30,7 +30,7 @@ namespace KaioMods.Core
         public double EscalaResolucao = 1.0; // 1.0 / 0.85 / 0.7 / 0.5
         public string Qualidade = "original"; // baixa / media / alta / original
         public bool MenuKaio = true;
-        public bool NotasLimparNoLobby;
+        public bool NotasLimparNoLobby = true; // igual ao launcher e ao Mira-NotePad original
         public ServidorConfig ServidorAtivo;  // null = servidor oficial
         public readonly List<string> ModsAtivos = new List<string>();
 

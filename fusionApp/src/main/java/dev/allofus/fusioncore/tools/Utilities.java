@@ -107,13 +107,13 @@ public class Utilities {
     }
 
     // CriCri Mods: the runtime zips (BepInEx 8 MB, .NET 67 MB unpacked) were unpacked on EVERY launch, 0.8 s + 3.8 s
-    // on the CriCri's Redmi 14C (08/11). Now only when this app was installed/updated since the last time or a file
+    // on the CriCri's Redmi 14C (08/11). Now only when the zip itself changed (see appStamp) or a file
     // is missing or has another size: the list of unpacked files is kept with the stamp and checked (one stat per
     // file). Entries under keepExistingPrefix (BepInEx.cfg, changed on purpose) only have to exist.
     // (11/11) Devolve false quando NÃO deu para descompactar (antes só escrevia no log e o jogo abria quebrado, sem o .NET ou o BepInEx).
     public static boolean extractZipFromAssetsIfChanged(Context context, String assetName, File outputFolder, @Nullable String keepExistingPrefix) {
         File stamp = new File(context.getNoBackupFilesDir(), "extraido-" + assetName + ".txt");
-        String key = appStamp(context) + "|" + outputFolder.getAbsolutePath();
+        String key = appStamp(context, assetName) + "|" + outputFolder.getAbsolutePath();
         long start = System.currentTimeMillis();
         if (stampStillValid(stamp, key, outputFolder)) {
             Log.i(TAG, assetName + " already unpacked, checked in " + (System.currentTimeMillis() - start) + " ms");
@@ -144,10 +144,27 @@ public class Utilities {
         return true;
     }
 
-    private static String appStamp(Context context) {
+    /**
+     * Kaio Mods (16/12): a chave da extração é versionCode + tamanho do zip dentro do APK. Antes era versionCode + data de
+     * instalação (lastUpdateTime): cada APK novo instalado por cima — todo teste do Kaio — reextraía os 74 MB do BepInEx + .NET
+     * mesmo com os zips idênticos. Agora reinstalar o mesmo conteúdo não reextrai nada; zip de outro tamanho ou versionCode novo,
+     * sim. Se openFd falhar (asset comprimido no APK não abre como arquivo) ou não souber o tamanho, volta a chave antiga
+     * (versionCode + lastUpdateTime): reextrai a cada instalação, como antes — nunca fica com arquivo velho por engano.
+     * Risco residual: zip trocado com o MESMO tamanho e o mesmo versionCode não reextrai. Pro núcleo do BepInEx a Integridade
+     * ainda confere os arquivos do disco byte a byte contra a lista oficial e restaura pelo zip quando diferem; pro .NET não há
+     * essa conferência. Trocar um dos zips pede subir o versionCode (ou ao menos mudar o tamanho).
+     */
+    private static String appStamp(Context context, String assetName) {
         try {
             var info = context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
             long code = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P ? info.getLongVersionCode() : info.versionCode;
+            try (android.content.res.AssetFileDescriptor fd = context.getAssets().openFd(assetName)) {
+                long tamanho = fd.getLength();
+                if (tamanho > 0) return code + ":" + tamanho;
+            } catch (Exception e) {
+                Log.i(TAG, "openFd falhou para " + assetName + " (" + e.getClass().getSimpleName()
+                        + "): carimbo antigo, reextrai a cada instalacao");
+            }
             return code + ":" + info.lastUpdateTime;
         } catch (Exception e) {
             return "?" + System.currentTimeMillis();   // unknown: never matches, unpacks as before
@@ -262,11 +279,19 @@ public class Utilities {
      * The dummy assemblies are what that tool needs after a game update: a phone with config/manter-dummy keeps writing them
      * ("adb shell touch .../BepInEx/config/manter-dummy").
      * Only a new generation (first launch, game update) uses the options; an interop already made stays as it is.
+     *
+     * Kaio Mods (16/12): também desliga o espelho do log do Unity (WriteUnityLog/UnityLogListening). Com eles ligados, cada linha
+     * que o jogo loga é ouvida e escrita em arquivo pelo BepInEx — custo em toda abertura e durante o jogo, pior num jogo que loga
+     * muito. O preço é diagnóstico: o LogOutput.log deixa de trazer as mensagens do Unity (só as do BepInEx e dos mods), então um
+     * erro que só o Unity contaria some do relatório. Como isto roda a cada abertura, religar na mão no BepInEx.cfg não dura: quem
+     * for investigar um erro precisa mudar aqui (ou o app ganhar uma opção de diagnóstico).
      */
     public static void setFirstLaunchOptions(File bepInExDir) {
         setBepInExOption(bepInExDir, "ScanMethodRefs", "false");
         boolean manter = new File(bepInExDir, "config/" + MANTER_DUMMY).isFile();
         setBepInExOption(bepInExDir, "DumpDummyAssemblies", manter ? "true" : "false");
+        setBepInExOption(bepInExDir, "WriteUnityLog", "false");
+        setBepInExOption(bepInExDir, "UnityLogListening", "false");
     }
 
     /**

@@ -50,8 +50,8 @@ android {
         targetSdk = 36
         // Kaio Mods: o applicationId é permanente depois de publicado.
         applicationId = "br.com.kaio.mods"
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
         // Google Play forbids downloading executable code at run time (Device and Network Abuse policy), so a Play
         // build never fetches the unstripped libunity and the Unity base libraries. Builds fora da Play podem passar
         // -PkaioPermitirDownloads=true (o nome antigo da propriedade ainda é aceito).
@@ -96,6 +96,13 @@ android {
             isShrinkResources = false
             proguardFiles("proguard-unity.txt", getDefaultProguardFile("proguard-android-optimize.txt"))
         }
+    }
+
+    // Kaio Mods: os zips do runtime (BepInEx/.NET) ja sao comprimidos; guardar
+    // sem comprimir de novo permite openFd (tamanho do asset pro carimbo de
+    // extracao) e evita trabalho a toa na instalacao.
+    androidResources {
+        noCompress += listOf("zip")
     }
 
     packaging {

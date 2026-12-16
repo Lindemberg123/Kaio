@@ -15,7 +15,7 @@
     <Nullable>disable</Nullable>
     <AssemblyName>KaioCore</AssemblyName>
     <RootNamespace>KaioMods.Core</RootNamespace>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Description>Kaio Mods - nucleo: FPS, menu no jogo, bloco de notas e servidor (BepInEx IL2CPP)</Description>
     <DebugType>none</DebugType>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
@@ -32,6 +32,10 @@
     <Reference Include="$(RefsDir)/interop/UnityEngine.CoreModule.dll"><Private>false</Private></Reference>
     <Reference Include="$(RefsDir)/interop/UnityEngine.IMGUIModule.dll"><Private>false</Private></Reference>
     <Reference Include="$(RefsDir)/interop/UnityEngine.TextRenderingModule.dll"><Private>false</Private></Reference>
+    <Reference Include="$(RefsDir)/interop/Unity.TextMeshPro.dll"><Private>false</Private></Reference>
+    <Reference Include="$(RefsDir)/interop/UnityEngine.UI.dll"><Private>false</Private></Reference>
+    <Reference Include="$(RefsDir)/interop/UnityEngine.InputLegacyModule.dll"><Private>false</Private></Reference>
+    <Reference Include="$(RefsDir)/interop/UnityEngine.Physics2DModule.dll"><Private>false</Private></Reference>
   </ItemGroup>
 
 </Project>

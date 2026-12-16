@@ -96,6 +96,13 @@ public final class Abertura {
         }
     }
 
+    /** A marca acima, para a tela de espera avisar que esta abertura vai demorar (BootstrapActivity, etapa ABRIR). */
+    public static boolean primeiraVez() {
+        synchronized (trava) {
+            return primeira;
+        }
+    }
+
     /** Fecha a etapa anterior (guardando quanto levou) e abre esta. */
     public static void etapa(String nome) {
         int indice;

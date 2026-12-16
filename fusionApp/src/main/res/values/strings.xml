@@ -135,6 +135,8 @@
     <string name="bootstrap_status_registering_libraries">Registrando as bibliotecas…</string>
     <string name="bootstrap_status_installing_hooks">Preparando o jogo…</string>
     <string name="bootstrap_status_launching">Abrindo o Among Us…</string>
+    <!-- shown at the ABRIR step only when the interop still has to be generated (first launch, game update): the ~2 min wait -->
+    <string name="bootstrap_status_primeira_vez">Primeira vez: preparando os mods, pode levar uns 2 minutos. Não feche o app.</string>
     <string name="bootstrap_status_error">Não deu pra abrir</string>
     <string name="bootstrap_download_progress">%1$d%% · %2$s de %3$s</string>
     <string name="game_icon">Ícone do jogo</string>
