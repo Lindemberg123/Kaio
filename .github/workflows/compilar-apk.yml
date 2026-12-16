@@ -1,0 +1,59 @@
+name: Compilar APK Kaio Mods
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      # O repo só guarda texto: os binários grandes vêm do upstream
+      # (Cricri124/CriCri-Mods, commit fixado) e os pequenos do Kaio vêm
+      # em base64 na pasta binarios/. O script confere o SHA-256 de tudo.
+      - name: Restaurar os binários (upstream + base64)
+        run: bash ferramentas/restaurar-binarios.sh
+
+      - name: Instalar JDK 17 (o Gradle baixa o JDK 21 do daemon sozinho)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Instalar Android SDK (platform 37, build-tools, cmake, NDK)
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-37" "build-tools;37.0.0" "cmake;3.22.1" "ndk;27.0.12077973"
+
+      # O mod KaioCore.dll já vai compilado no repositório (assets/mods), porque
+      # compilar ele precisa dos assemblies interop gerados no celular.
+      # O .NET fica instalado pra quem quiser tentar recompilar com as refs.
+      - name: Instalar .NET (opcional, pros mods C#)
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Compilar o APK debug
+        run: ./gradlew :fusionApp:assembleDebug -PkaioPermitirDownloads=true --console=plain
+
+      - name: Publicar o APK como artifact
+        uses: actions/upload-artifact@v4
+        with: 
+          name: kaio-mods-apk
+          path: fusionApp/build/outputs/apk/debug/fusionApp-debug.apk
+          if-no-files-found: error
+
+      - name: Publicar release (só em tag v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: fusionApp/build/outputs/apk/debug/fusionApp-debug.apk
