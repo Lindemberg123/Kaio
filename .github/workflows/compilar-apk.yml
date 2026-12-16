@@ -32,7 +32,7 @@ jobs:
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
-            "platforms;android-37" "build-tools;37.0.0" "cmake;3.22.1" "ndk;27.0.12077973"
+            "platforms;android-37.0" "build-tools;37.0.0" "cmake;3.22.1" "ndk;27.0.12077973"
 
       # O mod KaioCore.dll já vai compilado no repositório (assets/mods), porque
       # compilar ele precisa dos assemblies interop gerados no celular.
